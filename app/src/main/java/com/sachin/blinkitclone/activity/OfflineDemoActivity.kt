@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
@@ -505,7 +506,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         pendingPhone=number
         val callbacks=object:PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
             override fun onVerificationCompleted(credential:PhoneAuthCredential) { finishPhoneSignIn(credential) }
-            override fun onVerificationFailed(error:Exception) {
+            override fun onVerificationFailed(error:FirebaseException) {
                 AlertDialog.Builder(this@OfflineDemoActivity).setTitle("OTP not sent")
                     .setMessage(error.localizedMessage ?: "Please check the number and try again.")
                     .setPositiveButton("OK",null).show()
