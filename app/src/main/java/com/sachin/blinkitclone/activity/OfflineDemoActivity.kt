@@ -49,7 +49,7 @@ private object DemoCatalog {
         groups.forEachIndexed { gi,g ->
             val variants = listOf("Value Pack","Family Pack","Premium Pack","Combo Pack")
             val expandedNames = (0 until 5).flatMap { batch ->
-                g.names.map { baseName -> if(batch==0) baseName else "$"+"{baseName} • $"+"{variants[batch-1]}" }
+                g.names.map { baseName -> if(batch==0) baseName else "${baseName} • ${variants[batch-1]}" }
             }
             expandedNames.forEachIndexed { ni,name ->
                 val price = g.base + ((gi*37 + ni*19) % g.base.coerceAtLeast(20))
