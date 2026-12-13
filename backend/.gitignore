@@ -1,0 +1,11 @@
+
+# dependencies
+node_modules/
+
+clone-cab27-firebase-adminsdk-fbsvc-a0c4b207e0.json
+
+# local env files
+.env*.local
+.env
+firebase-debug.log
+functions/.env.clone-cab27
