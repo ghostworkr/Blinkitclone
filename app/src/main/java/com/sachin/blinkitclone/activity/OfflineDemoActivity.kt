@@ -27,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class DemoProduct(val id:Int,val name:String,val category:String,val price:Int,val mrp:Int,val description:String,val delivery:String,val image:String)
+private data class DemoProduct(val id:Int,val name:String,val category:String,val price:Int,val mrp:Int,val description:String,val delivery:String,val image:String,val imageUrl:String?=null)
 
 private object DemoCatalog {
     private data class Group(val category:String,val delivery:String,val image:String,val names:List<String>,val base:Int)
@@ -89,6 +89,8 @@ class OfflineDemoActivity : AppCompatActivity() {
     private lateinit var locationLabel:TextView
     private val locationPermissionRequest = 7102
     private var selectedCategory="All"
+    private var remoteProducts:List<DemoProduct>?=null
+    private val allProducts:List<DemoProduct> get()=remoteProducts ?: allProducts
     private var firebaseAuth:FirebaseAuth?=null
     private var pendingVerificationId:String?=null
     private var pendingPhone:String?=null
@@ -153,12 +155,12 @@ class OfflineDemoActivity : AppCompatActivity() {
         banner.addView(TextView(this).apply { text="Groceries • Food • Fashion • Electronics • Hardware"; textSize=12f; setTextColor(muted); setPadding(0,dp(5),0,0) })
         list.addView(banner)
         list.addView(TextView(this).apply { text="SHOP BY CATEGORY"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(8)) })
-        val categories=listOf("All")+DemoCatalog.products.map { it.category }.distinct()
+        val categories=listOf("All")+allProducts.map { it.category }.distinct()
         val categoryGrid=android.widget.GridLayout(this).apply { columnCount=3; useDefaultMargins=false }
         categories.forEach { c ->
             val group=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(4),dp(7),dp(4),dp(7)); background=rounded(if(selectedCategory==c) Color.rgb(222,242,229) else Color.rgb(238,248,247),dp(12)); setOnClickListener { selectedCategory=c; renderProducts() } }
             val icon=ImageView(this).apply {
-                val p=DemoCatalog.products.firstOrNull { it.category==c }
+                val p=allProducts.firstOrNull { it.category==c }
                 val res=if(c=="All") 0 else resources.getIdentifier(p?.image ?: "image_prod","drawable",packageName)
                 if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
                 scaleType=ImageView.ScaleType.CENTER_CROP
@@ -170,7 +172,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         }
         list.addView(categoryGrid)
         val q=search.text.toString().trim().lowercase(Locale.getDefault())
-        val shown=DemoCatalog.products.filter { (selectedCategory=="All" || it.category==selectedCategory) && (q.isEmpty() || it.name.lowercase().contains(q) || it.category.lowercase().contains(q)) }
+        val shown=allProducts.filter { (selectedCategory=="All" || it.category==selectedCategory) && (q.isEmpty() || it.name.lowercase().contains(q) || it.category.lowercase().contains(q)) }
         list.addView(TextView(this).apply { text=shown.size.toString()+" PRODUCTS"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(17),0,dp(9)) })
         shown.forEach { list.addView(productCard(it)) }
         if(shown.isEmpty()) list.addView(TextView(this).apply { text="No products found. Try another search."; setTextColor(muted); setPadding(0,dp(25),0,dp(25)) })
@@ -240,7 +242,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { buildScreen() } },LinearLayout.LayoutParams(0,dp(42),1f))
         header.addView(TextView(this).apply { text="MY CART"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
         root.addView(header)
-        val items=cart.mapNotNull { (id,qty)->DemoCatalog.products.find { it.id==id }?.let { it to qty } }
+        val items=cart.mapNotNull { (id,qty)->allProducts.find { it.id==id }?.let { it to qty } }
         if(items.isEmpty()) {
             root.addView(TextView(this).apply { text="Your cart is empty.\\nExplore categories and add products."; textSize=17f; gravity=Gravity.CENTER; setTextColor(muted) },LinearLayout.LayoutParams(-1,0,1f))
             setContentView(root); return
@@ -386,14 +388,14 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showCategoriesPage() {
-        val cats=DemoCatalog.products.map { it.category }.distinct()
+        val cats=allProducts.map { it.category }.distinct()
         showDedicatedPage("All Categories",cats.joinToString("\n\n") { "•  "+it }) {
             cats.forEach { category -> addPageButton(it,category.uppercase(Locale.getDefault())) { selectedCategory=category; buildScreen() } }
         }
     }
 
     private fun showWishlistPage() {
-        val items=wishlist.mapNotNull { id -> DemoCatalog.products.find { it.id==id } }
+        val items=wishlist.mapNotNull { id -> allProducts.find { it.id==id } }
         showDedicatedPage("My Wishlist",if(items.isEmpty()) "Your wishlist is empty." else items.joinToString("\n\n") { it.name+" • ₹"+it.price }) {
             items.forEach { p -> addPageButton(it,"ADD "+p.name+" TO CART") { cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); showCart() } }
         }
@@ -602,7 +604,7 @@ class OfflineDemoActivity : AppCompatActivity() {
 
     private fun updateCartBar() {
         val qty=cart.values.sum()
-        val amount=cart.entries.sumOf { (id,q)->(DemoCatalog.products.find { it.id==id }?.price ?: 0)*q }
+        val amount=cart.entries.sumOf { (id,q)->(allProducts.find { it.id==id }?.price ?: 0)*q }
         countLabel.text=qty.toString()+" items in cart  •  ₹"+amount
     }
     private fun button(label:String,color:Int)=TextView(this).apply {
