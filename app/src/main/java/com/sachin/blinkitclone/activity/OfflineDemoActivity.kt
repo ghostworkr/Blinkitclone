@@ -272,7 +272,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         place.setOnClickListener {
             val address=prefs.getString("address","") ?: ""
             if(address.isBlank() || address.contains("not set",true)) { showLocationPicker(); return@setOnClickListener }
-            placeDemoOrder(subtotal+deliveryFee,items.size)
+            showCheckoutPayment(subtotal+deliveryFee,items.size)
         }
         root.addView(footer); setContentView(root)
     }
@@ -289,9 +289,55 @@ class OfflineDemoActivity : AppCompatActivity() {
 
     private fun showOrders() {
         val orders=try { JSONArray(prefs.getString("orders","[]")) } catch (_:Exception) { JSONArray() }
-        if(orders.length()==0) { AlertDialog.Builder(this).setTitle("My demo orders").setMessage("No demo orders yet.").setPositiveButton("OK",null).show(); return }
-        val text=(0 until orders.length()).map { i -> val o=orders.getJSONObject(i); o.getString("id")+" • ₹"+o.getInt("total")+"\n"+o.getString("date")+"\nStatus: "+o.getString("status") }.joinToString("\n\n")
-        AlertDialog.Builder(this).setTitle("My demo orders").setMessage(text).setPositiveButton("CLOSE",null).show()
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(16),dp(18),dp(18)); setBackgroundColor(Color.rgb(247,249,247)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { showMenu() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=16f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        root.addView(TextView(this).apply { text="Your Orders"; textSize=24f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(16),0,dp(14)) })
+        if(orders.length()==0) root.addView(TextView(this).apply { text="No orders yet. Your placed orders will appear here."; textSize=14f; setTextColor(muted); setPadding(dp(14),dp(18),dp(14),dp(18)); background=rounded(Color.WHITE,dp(12)) })
+        for(i in orders.length()-1 downTo 0) {
+            val o=orders.getJSONObject(i)
+            val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(14),dp(14),dp(14)); background=rounded(Color.WHITE,dp(12)) }
+            card.addView(TextView(this).apply { text="Order "+o.optString("id"); textSize=15f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+            card.addView(TextView(this).apply { text=o.optString("date")+"\n"+o.optInt("items")+" products • ₹"+o.optInt("total")+"\nStatus: "+o.optString("status"); textSize=12f; setTextColor(muted); setPadding(0,dp(6),0,dp(8)) })
+            val track=button("VIEW ORDER TRACKING",green); card.addView(track,LinearLayout.LayoutParams(-1,dp(42)))
+            track.setOnClickListener { showTrackingPage(o) }
+            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(10); root.addView(card,lp)
+        }
+        setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun showTrackingPage(order:JSONObject) {
+        showDedicatedPage("Order Tracking","Order ID: "+order.optString("id")+"\n\nOrder confirmed\n↓\nPreparing your order\n↓\nOut for delivery\n↓\nDelivered\n\nPreview status: "+order.optString("status")+"\n\nLive rider location is not connected in this offline build.") {}
+    }
+
+    private fun showCheckoutPayment(total:Int,itemKinds:Int) {
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(16),dp(18),dp(18)); setBackgroundColor(Color.rgb(247,249,247)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text="‹  BACK TO CART"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { showCart() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=16f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        root.addView(TextView(this).apply { text="Choose payment method"; textSize=23f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(14)) })
+        var selected="Cash on delivery"
+        val cod=RadioButton(this).apply { text="Cash on delivery"; textSize=15f; isChecked=true; setTextColor(ink); setPadding(dp(8),dp(12),dp(8),dp(12)); setOnClickListener { selected="Cash on delivery" } }
+        val upi=RadioButton(this).apply { text="UPI (preview)"; textSize=15f; setTextColor(ink); setPadding(dp(8),dp(12),dp(8),dp(12)); setOnClickListener { selected="UPI (preview)" } }
+        root.addView(cod); root.addView(upi)
+        root.addView(TextView(this).apply { text="Deliver to\n"+(prefs.getString("address","") ?: "")+"\n\nOrder total: ₹"+total; textSize=14f; setTextColor(ink); setPadding(dp(14),dp(14),dp(14),dp(14)); background=rounded(Color.WHITE,dp(12)) })
+        val confirm=button("CONTINUE TO CONFIRM",green); val lp=LinearLayout.LayoutParams(-1,dp(52)); lp.topMargin=dp(18); root.addView(confirm,lp)
+        confirm.setOnClickListener { showOrderConfirmation(total,itemKinds,selected) }
+        setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun showOrderConfirmation(total:Int,itemKinds:Int,payment:String) {
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL; setPadding(dp(22),dp(28),dp(22),dp(22)); setBackgroundColor(Color.WHITE) }
+        root.addView(TextView(this).apply { text="ORDER REVIEW"; textSize=12f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); gravity=Gravity.CENTER })
+        root.addView(TextView(this).apply { text="Confirm your order"; textSize=24f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); gravity=Gravity.CENTER; setPadding(0,dp(12),0,dp(14)) })
+        root.addView(TextView(this).apply { text=itemKinds.toString()+" product types\nAmount payable: ₹"+total+"\nPayment: "+payment+"\n\nDelivery address:\n"+(prefs.getString("address","") ?: ""); textSize=15f; setTextColor(ink); gravity=Gravity.CENTER; setPadding(dp(16),dp(20),dp(16),dp(20)); background=rounded(Color.rgb(247,249,247),dp(12)) })
+        root.addView(TextView(this).apply { text="Order confirmation and tracking shown here are saved locally for preview."; textSize=12f; setTextColor(muted); gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(14)) })
+        val confirm=button("PLACE ORDER",green); val lp=LinearLayout.LayoutParams(-1,dp(52)); lp.topMargin=dp(10); root.addView(confirm,lp)
+        confirm.setOnClickListener { placeDemoOrder(total,itemKinds) }
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     private fun showMenu() {
@@ -442,32 +488,31 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showLocationPicker() {
-        val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
-        box.addView(TextView(this).apply { text="Add the address where your demo order should be shown."; textSize=13f; setTextColor(muted) })
-        val address=EditText(this).apply {
-            hint="House / street, area, city, PIN code"; minLines=2; maxLines=3
-            setText(prefs.getString("address","") ?: "")
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(18),dp(20),dp(18)); setBackgroundColor(Color.rgb(247,249,247)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { buildScreen() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=16f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        root.addView(TextView(this).apply { text="Where should we deliver?"; textSize=24f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(8)) })
+        root.addView(TextView(this).apply { text="Add your complete address with house number, street, area and PIN code."; textSize=13f; setTextColor(muted); setPadding(0,0,0,dp(15)) })
+        val address=EditText(this).apply { hint="House / flat, street, landmark, area, city, PIN"; minLines=3; maxLines=5; textSize=15f; setPadding(dp(13),dp(12),dp(13),dp(12)); background=rounded(Color.WHITE,dp(12)); setText(prefs.getString("address","") ?: "") }
+        root.addView(address,LinearLayout.LayoutParams(-1,dp(112)))
+        val gps=button("USE CURRENT PHONE LOCATION",Color.rgb(235,247,238)).apply { setTextColor(green) }
+        val glp=LinearLayout.LayoutParams(-1,dp(50)); glp.topMargin=dp(12); root.addView(gps,glp)
+        gps.setOnClickListener { requestCurrentLocation(address) }
+        val save=button("SAVE DELIVERY ADDRESS",green)
+        val slp=LinearLayout.LayoutParams(-1,dp(52)); slp.topMargin=dp(12); root.addView(save,slp)
+        save.setOnClickListener {
+            val value=address.text.toString().trim()
+            val pin=Regex(".*[0-9]{6}.*").matches(value)
+            if(value.length<12 || !pin) { address.error="Enter full address with 6-digit PIN code"; return@setOnClickListener }
+            prefs.edit().putString("address",value).apply(); updateLocationLabel()
+            Toast.makeText(this,"Delivery address saved on this device.",Toast.LENGTH_SHORT).show()
+            if(cart.isNotEmpty()) showCart() else buildScreen()
         }
-        box.addView(address)
-        val gps=TextView(this).apply {
-            text="◎  USE CURRENT PHONE LOCATION"; textSize=12f; typeface=Typeface.DEFAULT_BOLD
-            setTextColor(green); setPadding(0,dp(15),0,dp(8))
-            setOnClickListener { requestCurrentLocation(address) }
-        }
-        box.addView(gps)
-        AlertDialog.Builder(this).setTitle("Delivery location").setView(box).setCancelable(false)
-            .setPositiveButton("SAVE ADDRESS",null).setNegativeButton("LATER") { _,_ ->
-                if(prefs.getString("address","").isNullOrBlank()) prefs.edit().putString("address","Demo Home • Location not set").apply()
-                updateLocationLabel()
-            }.show().also { dialog ->
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val value=address.text.toString().trim()
-                    if(value.length<5) { address.error="Enter a complete demo address"; return@setOnClickListener }
-                    prefs.edit().putString("address",value).apply()
-                    dialog.dismiss()
-                    updateLocationLabel()
-                }
-            }
+        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
+        root.addView(TextView(this).apply { text="Proudly Made in India"; textSize=12f; gravity=Gravity.CENTER; setTextColor(muted) },LinearLayout.LayoutParams(-1,dp(32)))
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     private fun requestCurrentLocation(address:EditText) {
