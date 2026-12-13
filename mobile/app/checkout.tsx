@@ -15,24 +15,17 @@ import { CircleIcon } from '@/components/ui/icon';
 import { Header } from '../components';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { app } from '../firebaseConfig';
-import { Platform } from 'react-native';
 
-import { useStripe, useElements, CardElement } from "@/utils/stripe";
 import { orderAPI } from '@/services/api';
 import { router } from 'expo-router';
 import { showAlert } from '@/utils';
 
-const isWeb = Platform.OS === "web";
 
 export default function CheckoutScreen() {
     const { items, totalAmount, clearCart } = useCart();
     const { user } = useAuth();
 
 
-    const stripe = useStripe();
-    const elements = isWeb ? useElements() : null;
 
     const [address, setAddress] = useState({
         street: '123 Main St',
@@ -41,73 +34,20 @@ export default function CheckoutScreen() {
         zipCode: '98109',
         country: 'USA'
     });
-    const [paymentMethod, setPaymentMethod] = useState('card');
+    const [paymentMethod, setPaymentMethod] = useState('cash');
     const [loading, setLoading] = useState(false);
-    const [clientSecret, setClientSecret] = useState<string | null>(null);
-
-    const fetchPaymentIntentClientSecret = async () => {
-        try {
-            const functions = getFunctions(app);
-            const createPaymentIntent = httpsCallable(functions, 'createPaymentIntent');
-            const response = await createPaymentIntent({
-                amount: totalAmount,
-                currency: 'usd',
-            });
-            const { clientSecret } = response.data as any;
-            return clientSecret;
-        } catch (error) {
-            console.error('Error fetching payment intent:', error);
-            Alert.alert('Error', 'Failed to initialize payment. Please try again.');
-            return null;
-        }
-    };
-
-    const initializePaymentSheet = async () => {
-        const clientSecret = await fetchPaymentIntentClientSecret();
-
-        if (!clientSecret) return;
-
-        if (!isWeb) {
-            await stripe.initPaymentSheet({
-                paymentIntentClientSecret: clientSecret,
-                merchantDisplayName: "Amazon Clone",
-                customFlow: false
-            });
-        }
-        setClientSecret(clientSecret);
-    };
 
     const handlePlaceOrder = async () => {
-        if (!user) return;
+        if (!user) {
+            showAlert('Please sign in before placing a demo order.');
+            return;
+        }
+        if (items.length === 0) {
+            showAlert('Your cart is empty.');
+            return;
+        }
         setLoading(true);
         try {
-            if (isWeb && paymentMethod === "card") {
-                const card = elements.getElement(CardElement);
-                if (!card) {
-                    alert("Card element missing");
-                    return;
-                }
-
-                const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-                    payment_method: {
-                        card,
-                    },
-                });
-
-                if (error) {
-                    alert(error.message);
-                    return;
-                }
-            }
-
-            if (!isWeb && paymentMethod === "card") {
-                const { error } = await stripe.presentPaymentSheet();
-                if (error) {
-                    showAlert(`Error code: ${error.code}: ${error.message}`);
-                    setLoading(false);
-                    return;
-                }
-            }
             const orderData = {
                 userId: user.id,
                 items: items.map(item => ({
@@ -121,33 +61,22 @@ export default function CheckoutScreen() {
                 shippingAddress: { ...address, id: Date.now().toString() },
                 status: 'pending',
                 statusHistory: [{ status: 'pending', date: new Date().toISOString() }],
-                paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending',
+                paymentStatus: 'pending',
+                paymentMethod: 'demo-unpaid',
                 createdAt: new Date().toISOString(),
-                orderNumber: `AMZ-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 10000)}`
+                orderNumber: `DEMO-${Date.now()}`
             };
-
             await orderAPI.create(orderData);
             await clearCart();
-
-            // Alert.alert('Success', 'Your order has been placed!', [
-            //     { text: 'OK', onPress: () => router.replace('/orders') }
-            // ]);
-
-            showAlert('Success. Your order has been placed!');
-            router.replace('/orders')
+            showAlert('Demo order saved on this device. No payment was taken.');
+            router.replace('/orders');
         } catch (error) {
-            console.error('Error placing order:', error);
-            showAlert('Error: Failed to place order. Please try again.');
+            console.error('Error saving demo order:', error);
+            showAlert('Could not save the demo order. Please try again.');
         } finally {
             setLoading(false);
         }
     };
-
-    useEffect(() => {
-        if (paymentMethod === 'card' && totalAmount > 0) {
-            initializePaymentSheet();
-        }
-    }, [paymentMethod, totalAmount]);
 
     return (
         <Box className="flex-1 bg-gray-100">
@@ -187,16 +116,12 @@ export default function CheckoutScreen() {
                     </Box>
 
                     <Box className="bg-white p-4 rounded-md">
-                        <Heading className="text-md mb-2">2. Payment Method</Heading>
+                        <Heading className="text-md mb-2">2. Payment</Heading>
                         <RadioGroup value={paymentMethod} onChange={setPaymentMethod}>
                             <VStack className="gap-1">
-                                <Radio value="card">
-                                    <RadioIndicator className="mr-2"><RadioIcon as={CircleIcon} /></RadioIndicator>
-                                    <RadioLabel>Credit/Debit Card</RadioLabel>
-                                </Radio>
                                 <Radio value="cash">
                                     <RadioIndicator className="mr-2"><RadioIcon as={CircleIcon} /></RadioIndicator>
-                                    <RadioLabel>Cash on Delivery</RadioLabel>
+                                    <RadioLabel>Demo order (unpaid)</RadioLabel>
                                 </Radio>
                             </VStack>
                         </RadioGroup>
@@ -249,7 +174,6 @@ export default function CheckoutScreen() {
                     </Box>
                     <Box className="bg-white p-4 rounded-md">
 
-                        {isWeb && <CardElement />}
                         <Button
                             className="mt-4 bg-yellow-400"
                             onPress={handlePlaceOrder}
