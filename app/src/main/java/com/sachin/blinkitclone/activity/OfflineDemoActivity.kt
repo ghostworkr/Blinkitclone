@@ -49,18 +49,18 @@ private object DemoCatalog {
         groups.forEachIndexed { gi,g ->
             val variants = listOf("Value Pack","Family Pack","Premium Pack","Combo Pack")
             val expandedNames = (0 until 5).flatMap { batch ->
-                g.names.map { baseName -> if(batch==0) baseName else "$"+"{baseName} • $"+ "{variants[batch-1]}" }
+                g.names.map { baseName -> if(batch==0) baseName else "\${baseName} • \${variants[batch-1]}" }
             }
             expandedNames.forEachIndexed { ni,name ->
                 val price = g.base + ((gi*37 + ni*19) % g.base.coerceAtLeast(20))
                 val desc = when(g.category) {
                     "Fruits & Vegetables" -> "Carefully selected " + name.lowercase() + " for everyday freshness. Quality checked and packed for your home."
-                    "Milk & Dairy" -> "Daily-use dairy essential with rich taste and dependable quality. Sample catalogue listing."
-                    "Grocery & Staples" -> "A kitchen staple selected for daily Indian cooking. Convenient pack with clear demo pricing."
+                    "Milk & Dairy" -> "Daily-use dairy essential with rich taste and dependable quality. Everyday dairy essential selected for dependable quality."
+                    "Grocery & Staples" -> "A kitchen staple selected for daily Indian cooking. Convenient pack for everyday kitchen use."
                     "Snacks & Beverages" -> "A tasty pantry pick for snack time, family sharing and everyday refreshment."
-                    "Electronics" -> "Everyday tech accessory with practical features. Specifications are illustrative demo details."
-                    "Agriculture Products" -> "Useful farm and garden supply for routine cultivation. Sample listing; verify suitability before real use."
-                    else -> "A useful " + g.category.lowercase() + " pick with practical everyday value. Sample listing with illustrative product details."
+                    "Electronics" -> "Everyday tech accessory with practical features. Designed for practical everyday use."
+                    "Agriculture Products" -> "Useful farm and garden supply for routine cultivation. Useful for routine cultivation; check suitability for your crop and soil."
+                    else -> "A useful " + g.category.lowercase() + " pick with practical everyday value. Selected for practical everyday value and daily convenience."
                 }
                 result.add(DemoProduct(id++,name,g.category,price,price+price*(10+(ni%3)*5)/100,desc,
                     if(g.delivery=="30–60 min") "Local • 30–60 min" else "Sourced • Next-Day",g.image))
