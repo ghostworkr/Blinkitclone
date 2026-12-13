@@ -21,7 +21,7 @@ if(!admin.apps.length){
 const db=admin.firestore();
 const auth=async(req,res,next)=>{
   try {
-    const token=(req.headers.authorization||'').replace(/^Bearer\\s+/,'');
+    const token=(req.headers.authorization||'').replace(/^Bearer\s+/,'');
     const [head,payload,signature]=token.split('.');
     if(!head||!payload||!signature) return res.status(401).json({error:'Authentication required'});
     const expected=crypto.createHmac('sha256',process.env.DEMO_AUTH_SECRET).update(head+'.'+payload).digest('base64url');
@@ -42,9 +42,9 @@ async function shiprocket(){
 const sr=async(method,path,data)=>{const token=await shiprocket(); return axios({method,url:'https://apiv2.shiprocket.in/v1/external'+path,data,headers:{Authorization:'Bearer '+token}});};
 
 app.post('/v1/auth/demo-login',(req,res)=>{
-  const phone=String(req.body?.phone||'').replace(/\\D/g,'').slice(-10);
+  const phone=String(req.body?.phone||'').replace(/\D/g,'').slice(-10);
   const otp=String(req.body?.otp||'');
-  if(!/^\\d{10}$/.test(phone)||!/^\\d{4,8}$/.test(otp)) return res.status(400).json({error:'Valid phone and demo OTP are required'});
+  if(!/^\d{10}$/.test(phone)||!/^\d{4,8}$/.test(otp)) return res.status(400).json({error:'Valid phone and demo OTP are required'});
   const header=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
   const payload=Buffer.from(JSON.stringify({sub:'phone:'+phone,phone,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+30*24*60*60})).toString('base64url');
   const signature=crypto.createHmac('sha256',process.env.DEMO_AUTH_SECRET).update(header+'.'+payload).digest('base64url');
