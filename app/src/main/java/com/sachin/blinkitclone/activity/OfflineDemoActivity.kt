@@ -178,7 +178,8 @@ class OfflineDemoActivity : AppCompatActivity() {
             val icon=ImageView(this).apply {
                 val p=allProducts.firstOrNull { it.category==c }
                 val res=if(c=="All") 0 else resources.getIdentifier(p?.image ?: "image_prod","drawable",packageName)
-                if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+                if(!p?.imageUrl.isNullOrBlank()) com.bumptech.glide.Glide.with(this@OfflineDemoActivity).load(p?.imageUrl).centerCrop().into(this)
+                else if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
                 scaleType=ImageView.ScaleType.CENTER_CROP
             }
             group.addView(icon,LinearLayout.LayoutParams(-1,dp(68)))
@@ -276,7 +277,8 @@ class OfflineDemoActivity : AppCompatActivity() {
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(10),dp(10),dp(10)); background=rounded(Color.WHITE,dp(12)) }
             val img=ImageView(this).apply {
                 val res=resources.getIdentifier(p.image,"drawable",packageName)
-                if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+                if(!p.imageUrl.isNullOrBlank()) com.bumptech.glide.Glide.with(this@OfflineDemoActivity).load(p.imageUrl).centerCrop().into(this)
+                else if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
                 scaleType=ImageView.ScaleType.CENTER_CROP
             }
             row.addView(img,LinearLayout.LayoutParams(dp(66),dp(66)))
