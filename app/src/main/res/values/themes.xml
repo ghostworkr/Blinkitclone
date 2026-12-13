@@ -1,9 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Base.Theme.Blinkitclone" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.GramSetu" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">#168447</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#F2B544</item>
     </style>
 
-    <style name="Theme.Blinkitclone" parent="Base.Theme.Blinkitclone" />
+    <style name="Theme.GramSetu" parent="Base.Theme.Blinkitclone" />
 </resources>
