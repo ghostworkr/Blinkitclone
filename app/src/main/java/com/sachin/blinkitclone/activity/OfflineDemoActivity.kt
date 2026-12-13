@@ -203,7 +203,8 @@ class OfflineDemoActivity : AppCompatActivity() {
         val card=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(10),dp(10),dp(10)); background=rounded(Color.WHITE,dp(13)); elevation=dp(2).toFloat() }
         val image=ImageView(this).apply {
             val res=resources.getIdentifier(p.image,"drawable",packageName)
-            if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+            if(!p.imageUrl.isNullOrBlank()) com.bumptech.glide.Glide.with(this@OfflineDemoActivity).load(p.imageUrl).centerCrop().into(this)
+            else if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
             scaleType=ImageView.ScaleType.CENTER_CROP; background=rounded(Color.rgb(245,247,245),dp(10))
         }
         card.addView(image,LinearLayout.LayoutParams(dp(88),dp(88)))
