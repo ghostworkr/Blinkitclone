@@ -112,7 +112,6 @@ class OfflineDemoActivity : AppCompatActivity() {
         val header=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(15),dp(18),dp(12)); setBackgroundColor(green) }
         val top=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
         top.addView(TextView(this).apply { text="GRAM SETU"; textSize=23f; setTextColor(Color.WHITE); typeface=Typeface.DEFAULT_BOLD },LinearLayout.LayoutParams(0,-2,1f))
-        top.addView(TextView(this).apply { text="ग्राम सेतु"; textSize=16f; setTextColor(Color.WHITE) })
         top.addView(TextView(this).apply { text="  ⋮"; textSize=24f; setTextColor(Color.WHITE); setOnClickListener { showMenu() } })
         header.addView(top)
         locationLabel=TextView(this).apply { text="⌖  "+(prefs.getString("address","Add your delivery location") ?: "Add your delivery location"); textSize=12f; setTextColor(Color.WHITE); setPadding(0,dp(7),0,0); setOnClickListener { showLocationPicker() } }
@@ -141,8 +140,8 @@ class OfflineDemoActivity : AppCompatActivity() {
     private fun renderProducts() {
         list.removeAllViews()
         val banner=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(17),dp(15),dp(17),dp(15)); background=rounded(Color.rgb(235,247,238),dp(15)) }
-        banner.addView(TextView(this).apply { text="Your neighbourhood marketplace"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
-        banner.addView(TextView(this).apply { text="Local essentials in 30–60 min  •  Sourced items next day"; textSize=12f; setTextColor(muted); setPadding(0,dp(5),0,0) })
+        banner.addView(TextView(this).apply { text="Everything you need, all in one place"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        banner.addView(TextView(this).apply { text="Groceries • Food • Fashion • Electronics • Hardware"; textSize=12f; setTextColor(muted); setPadding(0,dp(5),0,0) })
         list.addView(banner)
         list.addView(TextView(this).apply { text="SHOP BY CATEGORY"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(8)) })
         val catScroll=HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled=false }
@@ -254,7 +253,10 @@ class OfflineDemoActivity : AppCompatActivity() {
             val plus=TextView(this).apply { text=" + "; textSize=20f; setTextColor(green); setOnClickListener { cart[p.id]=qty+1; saveLocalState(); updateCartBar(); showCart() } }
             controls.addView(minus); controls.addView(num); controls.addView(plus)
             row.addView(controls)
-            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(8); body.addView(row,lp)
+            val line=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+            line.addView(row)
+            line.addView(TextView(this).apply { text="REMOVE ITEM"; textSize=10f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.END; setTextColor(Color.rgb(190,65,65)); setPadding(0,dp(5),dp(8),dp(7)); setOnClickListener { cart.remove(p.id); saveLocalState(); updateCartBar(); showCart() } })
+            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(8); body.addView(line,lp)
         }
         body.addView(TextView(this).apply { text="PRICE DETAILS"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(dp(4),dp(15),dp(4),dp(9)) })
         val summary="Item total                     ₹"+subtotal+"\\nDelivery fee                  ₹"+deliveryFee+"\\nDiscount                       −₹0\\n-------------------------------\\nTo pay                           ₹"+(subtotal+deliveryFee)
@@ -293,19 +295,67 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showMenu() {
-        val options=arrayOf("My Orders","My Wishlist","Change Delivery Location","My Account","Delivery Information","About GRAM SETU","Log Out","Reset App Data")
-        AlertDialog.Builder(this).setTitle("GRAM SETU MENU").setItems(options) { _,which ->
-            when(which) {
-                0 -> showOrders()
-                1 -> { val names=wishlist.mapNotNull { id->DemoCatalog.products.find { it.id==id }?.name }; AlertDialog.Builder(this).setTitle("My Wishlist").setMessage(if(names.isEmpty()) "Your wishlist is empty." else names.joinToString("\\n")).setPositiveButton("OK",null).show() }
-                2 -> showLocationPicker()
-                3 -> AlertDialog.Builder(this).setTitle("My Account").setMessage("Mobile: +91 "+(prefs.getString("phone","") ?: "")+"\\nAddress: "+(prefs.getString("address","Not set") ?: "Not set")).setPositiveButton("OK",null).show()
-                4 -> AlertDialog.Builder(this).setTitle("Delivery Information").setMessage("Nearby stock: estimated 30–60 minutes.\\nSourced catalogue: estimated next-day delivery. Actual availability is not connected in this offline build.").setPositiveButton("OK",null).show()
-                5 -> AlertDialog.Builder(this).setTitle("GRAM SETU • ग्राम सेतु").setMessage("Proudly Made in India. A local marketplace preview with locally stored sample catalogue and orders.").setPositiveButton("OK",null).show()
-                6 -> { prefs.edit().remove("phone").apply(); showPhoneLogin() }
-                7 -> AlertDialog.Builder(this).setTitle("Reset app data?").setMessage("This clears local cart, wishlist, account and order history.").setNegativeButton("CANCEL",null).setPositiveButton("RESET") { _,_ -> cart.clear(); wishlist.clear(); prefs.edit().clear().apply(); updateCartBar(); renderProducts() }.show()
-            }
-        }.show()
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(247,249,247)); setPadding(dp(18),dp(18),dp(18),dp(18)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { buildScreen() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        root.addView(TextView(this).apply { text="Your account & services"; textSize=22f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(16),0,dp(16)) })
+        val options=listOf("My Profile","My Orders","Shop by Categories","My Wishlist","Delivery Address","Delivery Information","About GRAM SETU","Log Out")
+        val actions=listOf<()->Unit>(
+            { showAccountPage() }, { showOrders() }, { showCategoriesPage() }, { showWishlistPage() },
+            { showLocationPicker() }, { showDeliveryInfoPage() }, { showAboutPage() },
+            { prefs.edit().remove("phone").apply(); showPhoneLogin() }
+        )
+        options.forEachIndexed { index,label ->
+            val item=TextView(this).apply { text=label+"     ›"; textSize=16f; setTextColor(ink); setPadding(dp(16),dp(17),dp(12),dp(17)); background=rounded(Color.WHITE,dp(12)); setOnClickListener { actions[index]() } }
+            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(9); root.addView(item,lp)
+        }
+        setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun showAccountPage() {
+        showDedicatedPage("My Profile","Mobile number\n+91 "+(prefs.getString("phone","Not added") ?: "Not added")+"\n\nDelivery address\n"+(prefs.getString("address","Not added") ?: "Not added")) {
+            addPageButton(it,"EDIT DELIVERY ADDRESS") { showLocationPicker() }
+            addPageButton(it,"MY ORDERS") { showOrders() }
+        }
+    }
+
+    private fun showCategoriesPage() {
+        val cats=DemoCatalog.products.map { it.category }.distinct()
+        showDedicatedPage("All Categories",cats.joinToString("\n\n") { "•  "+it }) {
+            cats.forEach { category -> addPageButton(it,category.uppercase(Locale.getDefault())) { selectedCategory=category; buildScreen() } }
+        }
+    }
+
+    private fun showWishlistPage() {
+        val items=wishlist.mapNotNull { id -> DemoCatalog.products.find { it.id==id } }
+        showDedicatedPage("My Wishlist",if(items.isEmpty()) "Your wishlist is empty." else items.joinToString("\n\n") { it.name+" • ₹"+it.price }) {
+            items.forEach { p -> addPageButton(it,"ADD "+p.name+" TO CART") { cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); showCart() } }
+        }
+    }
+
+    private fun showDeliveryInfoPage() {
+        showDedicatedPage("Delivery Information","Nearby-stock products: estimated 30–60 minutes.\nSourced products: estimated next-day delivery.\n\nThese are catalogue estimates; live stock and rider dispatch are not connected in this offline build.") {}
+    }
+
+    private fun showAboutPage() {
+        showDedicatedPage("About GRAM SETU","GRAM SETU\nA neighbourhood marketplace for groceries, food, fashion, electronics, hardware, home essentials and more.\n\nProudly Made in India.") {}
+    }
+
+    private fun showDedicatedPage(title:String,message:String,extra:(LinearLayout)->Unit) {
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(16),dp(18),dp(18)); setBackgroundColor(Color.rgb(247,249,247)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { showMenu() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=16f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        root.addView(TextView(this).apply { text=title; textSize=23f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(16),0,dp(14)) })
+        root.addView(TextView(this).apply { text=message; textSize=15f; setTextColor(ink); setPadding(dp(15),dp(16),dp(15),dp(16)); background=rounded(Color.WHITE,dp(12)) })
+        extra(root); setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun addPageButton(parent:LinearLayout,label:String,action:()->Unit) {
+        val b=button(label,green); val lp=LinearLayout.LayoutParams(-1,dp(48)); lp.topMargin=dp(10); parent.addView(b,lp); b.setOnClickListener { action() }
     }
 
 
