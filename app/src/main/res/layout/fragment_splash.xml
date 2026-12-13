@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:background="@color/yellow"
+    android:background="@color/green"
     android:layout_height="match_parent"
     tools:context=".auth.SplashFragment">
 
@@ -26,18 +26,18 @@
             android:gravity="center">
 
             <TextView
-                android:id="@+id/tvBlinkit"
+                android:id="@+id/tvGramSetu"
                 android:layout_width="wrap_content"
-                android:layout_height="91dp"
-                android:text="Blink"
+                android:layout_height="64dp"
+                android:text="GRAM"
                 android:textColor="#000000"
-                android:textSize="78sp"
+                android:textSize="46sp"
                 android:textStyle="bold"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="91dp"
-                android:text="it"
+                android:text=" SETU"
                 android:textColor="	#008000"
                 android:textSize="78sp"
                 android:textStyle="bold" />
@@ -47,7 +47,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="        Delivered in 10 minutes⚡️ "
+            android:text="Your neighbourhood marketplace"
             android:textColor="#000000"
             android:textSize="18sp" />
 
@@ -61,7 +61,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Blink Commerce Private Limited"
+            android:text="ग्राम सेतु • Local & Next-Day Delivery"
             android:letterSpacing="0.1"
             android:textSize="12sp"
             android:textColor="#000000"
