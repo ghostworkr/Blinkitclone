@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import com.razorpay.Checkout
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
+import com.sachin.blinkitclone.BuildConfig
 import com.sachin.blinkitclone.CartListener
 import com.sachin.blinkitclone.R
 import com.sachin.blinkitclone.Utils
@@ -45,9 +46,6 @@ class OrderPlaceActivity : AppCompatActivity(), PaymentResultWithDataListener {
         onPlaceOrderClicked()
 
         Checkout.preload(applicationContext)
-        val co = Checkout()
-
-        co.setKeyID("You Api Key")
     }
 
     private fun onPlaceOrderClicked() {
@@ -76,10 +74,17 @@ class OrderPlaceActivity : AppCompatActivity(), PaymentResultWithDataListener {
 
         val activity: Activity = this
         val co = Checkout()
+        val razorpayKey = BuildConfig.RAZORPAY_KEY_ID
+        if (razorpayKey.isBlank()) {
+            Toast.makeText(this, "Demo checkout: no payment was collected", Toast.LENGTH_LONG).show()
+            saveOrder()
+            return
+        }
+        co.setKeyID(razorpayKey)
 
         try {
             val options = JSONObject()
-            options.put("name","BlinkitClone")
+            options.put("name","GRAM SETU")
             options.put("description","Total Amount")
             //You can omit the image option to fetch the image from the Dashboard
             options.put("image",R.drawable.app_icon)
@@ -93,8 +98,6 @@ class OrderPlaceActivity : AppCompatActivity(), PaymentResultWithDataListener {
             options.put("retry", retryObj);
 
             val prefill = JSONObject()
-            prefill.put("email","allknowledge34@gmail.com")
-            prefill.put("contact","9999999999")
 
             options.put("prefill",prefill)
             co.open(activity,options)
