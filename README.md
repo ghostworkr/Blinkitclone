@@ -1,41 +1,29 @@
-# GRAM SETU (ग्राम सेतु)
+# GRAM SETU (ग्राम सेतु) — Offline Shopping Demo
 
-An Android neighbourhood-commerce application evolving from the existing Kotlin/XML MVVM project.
+GRAM SETU is a fully offline Android shopping demonstration built from this existing Kotlin/XML Android repository.
 
-## Delivery model
+## Demo catalogue
+The app includes 160 sample listings across fruits and vegetables, dairy, grocery, snacks, home care, bakery, electronics, appliances, fashion, hardware, agriculture, furniture, kitchen, baby and pet categories. Prices and descriptions are illustrative demo data.
 
-- **Local Fast Delivery:** only locally stocked products should display a 30–60 minute estimate.
-- **Next-Day Sourcing:** out-of-local-stock products are requested from suppliers and must show an estimate only after supplier confirmation. Do not represent a sourcing estimate as a guaranteed promise.
-
-## Existing application modules
-
-The current repository includes phone/OTP authentication screens, Home, Search, Categories, Profile, Orders, product adapters, a Room cart database, Firebase Realtime Database access and a Razorpay checkout SDK integration. The current codebase does not contain a separate admin application module despite the original upstream README claim.
+## Demo behaviour
+- Search and category filtering
+- Local catalogue with bundled drawable imagery
+- Local-stock items show a 30–60 minute demo estimate
+- Sourced items show a Next-Day demo estimate
+- Local cart, wishlist, sample checkout and sample order history
+- Data saved only on the device using SharedPreferences
+- No account registration, Firebase, Supabase, payment gateway, supplier API or real delivery service is used by the launcher demo.
 
 ## Build
-
-Requirements: JDK 17 and Android SDK platform 35.
-
+Requires JDK 17 and Android SDK platform 35:
 ```bash
 ./gradlew assembleDebug
 ./gradlew assembleRelease
 ```
+GitHub Actions uploads debug and unsigned release APK artifacts. A signed Play Store release requires a release keystore and signing configuration.
 
-The application ID remains `com.sachin.blinkitclone` to avoid silently breaking existing Firebase Android app registrations and installed-app upgrade paths. A future ID migration to `in.gramsetu.app` must be treated as a new app identity and requires a new Firebase Android app registration.
+## Important demo notice
+All catalogue products, prices, discounts, inventory and delivery estimates are sample content. Checkout creates a local demo order only. No money is collected, and no real product is dispatched.
 
-## External configuration required
-
-1. Add the correct Firebase `app/google-services.json` for this Android application. Without it, Firebase Authentication/Realtime Database-backed screens cannot be considered production-ready. Never commit private service-account credentials.
-2. Add Razorpay key using Gradle property `RAZORPAY_KEY_ID` or environment variable of the same name. CI should store production values as GitHub Actions secrets. If absent, the checkout code skips payment collection and attempts to save an order through the existing Firebase backend. This is not an offline demo mode; the Firebase Android configuration and working database/auth setup are still required for that path.
-3. Configure Firebase Realtime Database rules, OTP phone-auth providers, storage rules and production data.
-4. Supplier onboarding, supplier confirmation callbacks, delivery partner integration and live location tracking require real service contracts and backend credentials.
-
-## CI
-
-GitHub Actions builds debug and release APKs and uploads both as workflow artifacts. The release APK produced by CI is unsigned unless a release keystore and signing secrets are configured. Do not distribute an unsigned release APK as a Play Store-ready signed release.
-
-## Current limitations
-
-- Firebase config is intentionally not fabricated; add the matching `google-services.json`.
-- Payment is demo-only when no Razorpay key is supplied.
-- The requested customer sourcing-request UI, supplier confirmation workflow and a separate admin application have not yet been implemented. The current product/order code is still the inherited Firebase flow.
-- Local catalogue demo mode and offline sign-in/order persistence are not implemented; without Firebase configuration the app is not yet a runnable end-to-end demo.
+## Existing project files
+Inherited Blinkit-derived source files remain in the repository for reference, but are not launched by the GRAM SETU offline demo. The manifest launches only OfflineDemoActivity. Firebase and Razorpay dependencies are removed from the app module.
