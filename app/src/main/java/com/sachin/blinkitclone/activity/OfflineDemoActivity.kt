@@ -190,15 +190,60 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showCart() {
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(247,249,247)) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(dp(16),dp(12),dp(16),dp(12)); setBackgroundColor(Color.WHITE) }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { buildScreen() } },LinearLayout.LayoutParams(0,dp(42),1f))
+        header.addView(TextView(this).apply { text="MY CART"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        root.addView(header)
         val items=cart.mapNotNull { (id,qty)->DemoCatalog.products.find { it.id==id }?.let { it to qty } }
-        if(items.isEmpty()) { AlertDialog.Builder(this).setMessage("Your cart is empty. Add products to continue.").setPositiveButton("OK",null).show(); return }
-        val total=items.sumOf { it.first.price*it.second }
-        val summary=items.joinToString("\n") { "• "+it.first.name+" × "+it.second+" = ₹"+(it.first.price*it.second) }
-        AlertDialog.Builder(this).setTitle("Demo Cart • "+items.sumOf { it.second }+" items")
-            .setMessage(summary+"\n\nTotal: ₹"+total+"\n\nAll checkout actions are simulated locally.")
-            .setNegativeButton("CONTINUE SHOPPING",null)
-            .setNeutralButton("CLEAR CART") { _,_ -> cart.clear(); saveLocalState(); updateCartBar(); renderProducts() }
-            .setPositiveButton("PLACE DEMO ORDER") { _,_ -> placeDemoOrder(total,items.size) }.show()
+        if(items.isEmpty()) {
+            root.addView(TextView(this).apply { text="Your cart is empty.\\nExplore categories and add products."; textSize=17f; gravity=Gravity.CENTER; setTextColor(muted) },LinearLayout.LayoutParams(-1,0,1f))
+            setContentView(root); return
+        }
+        val subtotal=items.sumOf { it.first.price*it.second }
+        val deliveryFee=if(subtotal>=499) 0 else 19
+        val scroll=ScrollView(this)
+        val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(12),dp(14),dp(18)) }
+        body.addView(TextView(this).apply { text="ITEMS IN YOUR CART"; textSize=12f; typeface=Typeface.DEFAULT_BOLD; setTextColor(muted); setPadding(dp(4),dp(4),dp(4),dp(10)) })
+        items.forEach { pair ->
+            val p=pair.first
+            val qty=pair.second
+            val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(10),dp(10),dp(10)); background=rounded(Color.WHITE,dp(12)) }
+            val img=ImageView(this).apply {
+                val res=resources.getIdentifier(p.image,"drawable",packageName)
+                if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+                scaleType=ImageView.ScaleType.CENTER_CROP
+            }
+            row.addView(img,LinearLayout.LayoutParams(dp(66),dp(66)))
+            val info=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(10),0,dp(5),0) }
+            info.addView(TextView(this).apply { text=p.name; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+            info.addView(TextView(this).apply { text="₹"+p.price+" • "+p.delivery; textSize=11f; setTextColor(muted); setPadding(0,dp(4),0,0) })
+            row.addView(info,LinearLayout.LayoutParams(0,-2,1f))
+            val controls=LinearLayout(this).apply { gravity=Gravity.CENTER; background=rounded(Color.rgb(235,247,238),dp(8)) }
+            val minus=TextView(this).apply { text=" − "; textSize=20f; setTextColor(green); setOnClickListener { if(qty<=1) cart.remove(p.id) else cart[p.id]=qty-1; saveLocalState(); updateCartBar(); showCart() } }
+            val num=TextView(this).apply { text=qty.toString(); textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) }
+            val plus=TextView(this).apply { text=" + "; textSize=20f; setTextColor(green); setOnClickListener { cart[p.id]=qty+1; saveLocalState(); updateCartBar(); showCart() } }
+            controls.addView(minus); controls.addView(num); controls.addView(plus)
+            row.addView(controls)
+            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(8); body.addView(row,lp)
+        }
+        body.addView(TextView(this).apply { text="PRICE DETAILS"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(dp(4),dp(15),dp(4),dp(9)) })
+        val summary="Item total                     ₹"+subtotal+"\\nDelivery fee                  ₹"+deliveryFee+"\\nDiscount                       −₹0\\n-------------------------------\\nTo pay                           ₹"+(subtotal+deliveryFee)
+        body.addView(TextView(this).apply { text=summary; textSize=14f; setTextColor(ink); setPadding(dp(13),dp(13),dp(13),dp(13)); background=rounded(Color.WHITE,dp(12)) })
+        body.addView(TextView(this).apply { text="DELIVER TO"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(dp(4),dp(15),dp(4),dp(6)) })
+        body.addView(TextView(this).apply { text=prefs.getString("address","Add delivery address") ?: "Add delivery address"; textSize=12f; setTextColor(muted); setPadding(dp(12),dp(12),dp(12),dp(12)); background=rounded(Color.WHITE,dp(10)); setOnClickListener { showLocationPicker() } })
+        body.addView(TextView(this).apply { text="Preview checkout: no payment or delivery request will be sent from this offline build."; textSize=11f; setTextColor(muted); setPadding(dp(4),dp(14),dp(4),dp(5)) })
+        scroll.addView(body); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val footer=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(dp(14),dp(10),dp(14),dp(10)); setBackgroundColor(Color.WHITE) }
+        footer.addView(TextView(this).apply { text="₹"+(subtotal+deliveryFee)+"\\nTOTAL"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) },LinearLayout.LayoutParams(0,-2,1f))
+        val place=button("PLACE ORDER",green)
+        footer.addView(place,LinearLayout.LayoutParams(dp(155),dp(48)))
+        place.setOnClickListener {
+            val address=prefs.getString("address","") ?: ""
+            if(address.isBlank() || address.contains("not set",true)) { showLocationPicker(); return@setOnClickListener }
+            placeDemoOrder(subtotal+deliveryFee,items.size)
+        }
+        root.addView(footer); setContentView(root)
     }
 
     private fun placeDemoOrder(total:Int,itemKinds:Int) {
