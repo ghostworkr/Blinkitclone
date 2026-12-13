@@ -1,210 +1,68 @@
-import { db } from '../firebaseConfig';
-import { collection, getDocs, getDoc, doc, query, where, addDoc, updateDoc, setDoc, orderBy, limit } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Product, Category, Cart, Order, Wishlist, Banner, ProductFilter, Review } from '../types';
 
-// Helper to simulate Axios response structure
 const response = <T>(data: T) => ({ data });
+const PRODUCT_IMAGES = [
+  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900',
+  'https://images.unsplash.com/photo-150 product-?w=900',
+  'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900',
+  'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900',
+  'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=900',
+  'https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=900',
+  'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=900',
+  'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900'
+];
+// Curated local catalogue: no server or account setup required.
+const products: Product[] = [
+ {id:'p1',name:'Classic Analog Watch',price:1499,originalPrice:2499,categoryId:'fashion',subCategoryId:'watches',category:'Fashion',subCategory:'Watches',images:[PRODUCT_IMAGES[0]],inStock:true,stockQuantity:25,rating:4.5,ratingCount:1240,brand:'TIME',isDeal:true,isBestseller:true,description:'Everyday classic watch with a clean dial and comfortable strap.'},
+ {id:'p2',name:'Wireless Bluetooth Headphones',price:1999,originalPrice:2999,categoryId:'electronics',subCategoryId:'audio',category:'Electronics',subCategory:'Audio',images:[PRODUCT_IMAGES[3]],inStock:true,stockQuantity:18,rating:4.4,ratingCount:860,brand:'SoundPro',isDeal:true,isBestseller:true,description:'Wireless headphones for music, calls and everyday listening.'},
+ {id:'p3',name:'Running Sneakers',price:2299,originalPrice:3499,categoryId:'fashion',subCategoryId:'shoes',category:'Fashion',subCategory:'Shoes',images:[PRODUCT_IMAGES[2]],inStock:true,stockQuantity:30,rating:4.3,ratingCount:520,brand:'Stride',isDeal:true,isBestseller:false,description:'Lightweight everyday running shoes.'},
+ {id:'p4',name:'Smart Watch',price:2799,originalPrice:3999,categoryId:'electronics',subCategoryId:'wearables',category:'Electronics',subCategory:'Wearables',images:[PRODUCT_IMAGES[4]],inStock:true,stockQuantity:14,rating:4.2,ratingCount:410,brand:'TechFit',isDeal:false,isBestseller:true,description:'Smart watch with activity and notification features.'},
+ {id:'p5',name:'Premium Fragrance',price:899,originalPrice:1299,categoryId:'beauty',subCategoryId:'fragrance',category:'Beauty',subCategory:'Fragrance',images:[PRODUCT_IMAGES[5]],inStock:true,stockQuantity:40,rating:4.1,ratingCount:310,brand:'Aura',isDeal:true,isBestseller:false,description:'Fresh everyday fragrance.'},
+ {id:'p6',name:'Notebook Set',price:399,originalPrice:599,categoryId:'books',subCategoryId:'stationery',category:'Books',subCategory:'Stationery',images:[PRODUCT_IMAGES[6]],inStock:true,stockQuantity:70,rating:4.6,ratingCount:230,brand:'PaperCo',isDeal:false,isBestseller:false,description:'Set of notebooks for notes and planning.'},
+ {id:'p7',name:'Laptop Computer',price:52999,originalPrice:59999,categoryId:'electronics',subCategoryId:'computers',category:'Electronics',subCategory:'Computers',images:[PRODUCT_IMAGES[7]],inStock:true,stockQuantity:8,rating:4.5,ratingCount:190,brand:'Compute',isDeal:true,isBestseller:true,description:'Versatile laptop for work, study and entertainment.'},
+ {id:'p8',name:'Everyday Sunglasses',price:799,originalPrice:1199,categoryId:'fashion',subCategoryId:'accessories',category:'Fashion',subCategory:'Accessories',images:[PRODUCT_IMAGES[1]],inStock:true,stockQuantity:22,rating:4.0,ratingCount:150,brand:'Vista',isDeal:false,isBestseller:false,description:'Lightweight sunglasses for daily use.'}
+];
+const categories: Category[] = [
+ {id:'electronics',name:'Electronics',image:PRODUCT_IMAGES[3],order:1},
+ {id:'fashion',name:'Fashion',image:PRODUCT_IMAGES[2],order:2},
+ {id:'beauty',name:'Beauty',image:PRODUCT_IMAGES[5],order:3},
+ {id:'books',name:'Books',image:PRODUCT_IMAGES[6],order:4}
+];
+const banners: Banner[] = [
+ {id:'b1',image:PRODUCT_IMAGES[7],title:'Discover great technology',link:'/'},
+ {id:'b2',image:PRODUCT_IMAGES[2],title:'Everyday style, better value',link:'/'}
+];
+const read = async <T,>(key:string, fallback:T):Promise<T> => { try { const v=await AsyncStorage.getItem(key); return v ? JSON.parse(v) as T : fallback; } catch { return fallback; } };
+const write = async (key:string,value:unknown) => AsyncStorage.setItem(key,JSON.stringify(value));
 
 export const productAPI = {
-    getAll: async () => {
-        const querySnapshot = await getDocs(collection(db, 'products'));
-        const products = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        return response(products);
-    },
-    getById: async (id: number | string) => {
-        const docRef = doc(db, 'products', id.toString());
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            return response({ id: docSnap.id, ...docSnap.data() } as Product);
-        }
-        throw new Error('Product not found');
-    },
-    getByCategory: async (categoryId: string) => {
-        const q = query(collection(db, 'products'), where('categoryId', '==', categoryId));
-        const querySnapshot = await getDocs(q);
-        const products = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        return response(products);
-    },
-    getCategories: async () => {
-        const querySnapshot = await getDocs(collection(db, 'categories'));
-        const categories = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
-        // Sort by order
-        categories.sort((a, b) => a.order - b.order);
-        return response(categories);
-    },
-    getBanners: async () => {
-        const querySnapshot = await getDocs(collection(db, 'banners'));
-        const banners = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Banner));
-        return response(banners);
-    },
-    getByFilter: async (filter: ProductFilter) => {
-        let q = collection(db, 'products') as any;
-        const constraints: any[] = [];
-
-        // 1. Filtering
-        if (filter.categoryId) {
-            constraints.push(where('categoryId', '==', filter.categoryId));
-        }
-
-        if (filter.subCategoryId) {
-            constraints.push(where('subCategoryId', '==', filter.subCategoryId));
-        }
-
-        if (filter.brand) {
-            constraints.push(where('brand', '==', filter.brand));
-        }
-
-        if (filter.isDeal) {
-            constraints.push(where('isDeal', '==', true));
-        }
-
-        // Note: Firestore allows range filters on only one field.
-        // We prioritize price if both are present, or handle one in memory if needed.
-        // Here we assume simple cases or that the UI prevents conflicting filters.
-        if (filter.minPrice !== undefined) {
-            constraints.push(where('price', '>=', filter.minPrice));
-        }
-        if (filter.maxPrice !== undefined) {
-            constraints.push(where('price', '<=', filter.maxPrice));
-        }
-
-        if (filter.minRating !== undefined && filter.minPrice === undefined && filter.maxPrice === undefined) {
-            constraints.push(where('rating', '>=', filter.minRating));
-        }
-
-        // 2. Sorting
-        // Firestore requires the field used in range filter to be the first sort field.
-        if (filter.sortOrder) {
-            switch (filter.sortOrder) {
-                case 'price_asc':
-                    constraints.push(orderBy('price', 'asc'));
-                    break;
-                case 'price_desc':
-                    constraints.push(orderBy('price', 'desc'));
-                    break;
-                case 'rating_desc':
-                    constraints.push(orderBy('rating', 'desc'));
-                    break;
-                case 'newest':
-                    // Assuming 'createdAt' exists, otherwise fallback or remove
-                    // constraints.push(orderBy('createdAt', 'desc')); 
-                    break;
-            }
-        }
-
-        q = query(q, ...constraints);
-        const querySnapshot = await getDocs(q);
-        let products = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any } as Product));
-
-        // Client-side text search filtering
-        // Note: Firestore doesn't support full-text search natively.
-        // For production apps, consider using Algolia, Typesense, or Elasticsearch.
-        if (filter.query) {
-            const lowerQuery = filter.query.toLowerCase();
-            products = products.filter(p => p.name.toLowerCase().includes(lowerQuery));
-        }
-
-        return response(products);
-    },
-    getBrands: async () => {
-        const querySnapshot = await getDocs(collection(db, 'products'));
-        const products = querySnapshot.docs.map(doc => doc.data() as Product);
-        const brands = Array.from(new Set(products.map(p => p.brand))).sort();
-        return response(brands);
-    },
+ getAll: async () => response(products),
+ getById: async (id:number|string) => { const p=products.find(x=>x.id===String(id)); if(!p) throw new Error('Product not found'); return response(p); },
+ getByCategory: async (id:string) => response(products.filter(p=>p.categoryId===id)),
+ getCategories: async () => response(categories),
+ getBanners: async () => response(banners),
+ getByFilter: async (f:ProductFilter) => { let list=[...products]; if(f.categoryId) list=list.filter(p=>p.categoryId===f.categoryId); if(f.subCategoryId) list=list.filter(p=>p.subCategoryId===f.subCategoryId); if(f.brand) list=list.filter(p=>p.brand===f.brand); if(f.isDeal) list=list.filter(p=>p.isDeal); if(f.minPrice!==undefined) list=list.filter(p=>p.price>=f.minPrice!); if(f.maxPrice!==undefined) list=list.filter(p=>p.price<=f.maxPrice!); if(f.minRating!==undefined) list=list.filter(p=>p.rating>=f.minRating!); if(f.query) list=list.filter(p=>(p.name+' '+p.brand+' '+p.category).toLowerCase().includes(f.query!.toLowerCase())); if(f.sortOrder==='price_asc') list.sort((a,b)=>a.price-b.price); if(f.sortOrder==='price_desc') list.sort((a,b)=>b.price-a.price); if(f.sortOrder==='rating_desc') list.sort((a,b)=>b.rating-a.rating); return response(list); },
+ getBrands: async () => response(Array.from(new Set(products.map(p=>p.brand))).sort())
 };
-
 export const cartAPI = {
-    getCart: async (userId: string) => {
-        const q = query(collection(db, 'carts'), where('userId', '==', userId));
-        const querySnapshot = await getDocs(q);
-        const carts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Cart));
-        return response(carts);
-    },
-    addToCart: async (cartData: any) => {
-        const docRef = await addDoc(collection(db, 'carts'), cartData);
-        return response({ id: docRef.id, ...cartData });
-    },
-    updateCart: async (id: string, data: any) => {
-        const docRef = doc(db, 'carts', id);
-        await updateDoc(docRef, data);
-        return response(data);
-    },
+ getCart: async (userId:string) => response((await read<Cart[]>('@demo_carts',[])).filter(x=>x.userId===userId)),
+ addToCart: async (data:any) => { const all=await read<Cart[]>('@demo_carts',[]); const item={id:'cart-'+Date.now(),...data}; await write('@demo_carts',[...all,item]); return response(item); },
+ updateCart: async (id:string,data:any) => { const all=await read<Cart[]>('@demo_carts',[]); await write('@demo_carts',all.map(x=>x.id===id?{...x,...data}:x)); return response(data); }
 };
-
 export const orderAPI = {
-    create: async (orderData: any) => {
-        const docRef = await addDoc(collection(db, 'orders'), orderData);
-        return response({ id: docRef.id, ...orderData });
-    },
-    getByUser: async (userId: string) => {
-        const q = query(collection(db, 'orders'), where('userId', '==', userId));
-        const querySnapshot = await getDocs(q);
-        const orders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
-        return response(orders);
-    },
-    getById: async (id: number | string) => {
-        const docRef = doc(db, 'orders', id.toString());
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            return response({ id: docSnap.id, ...docSnap.data() } as Order);
-        }
-        throw new Error('Order not found');
-    },
+ create: async (data:any) => { const all=await read<Order[]>('@demo_orders',[]); const item={id:'order-'+Date.now(),...data}; await write('@demo_orders',[item,...all]); return response(item); },
+ getByUser: async (userId:string) => response((await read<Order[]>('@demo_orders',[])).filter(x=>x.userId===userId)),
+ getById: async (id:number|string) => { const item=(await read<Order[]>('@demo_orders',[])).find(x=>x.id===String(id)); if(!item) throw new Error('Order not found'); return response(item); }
 };
-
 export const wishlistAPI = {
-    getByUser: async (userId: string) => {
-        const q = query(collection(db, 'wishlist'), where('userId', '==', userId));
-        const querySnapshot = await getDocs(q);
-        const wishlists = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Wishlist));
-        return response(wishlists);
-    },
-    create: async (data: any) => {
-        const docRef = await addDoc(collection(db, 'wishlist'), data);
-        return response({ id: docRef.id, ...data });
-    },
-    update: async (id: string, data: any) => {
-        const docRef = doc(db, 'wishlist', id);
-        await updateDoc(docRef, data);
-        return response(data);
-    }
+ getByUser: async (userId:string) => response((await read<Wishlist[]>('@demo_wishlist',[])).filter(x=>x.userId===userId)),
+ create: async (data:any) => { const all=await read<Wishlist[]>('@demo_wishlist',[]); const item={id:'wish-'+Date.now(),...data}; await write('@demo_wishlist',[...all,item]); return response(item); },
+ update: async (id:string,data:any) => { const all=await read<Wishlist[]>('@demo_wishlist',[]); await write('@demo_wishlist',all.map(x=>x.id===id?{...x,...data}:x)); return response(data); }
 };
-
 export const reviewAPI = {
-    getByProduct: async (productId: string) => {
-        const q = query(collection(db, 'reviews'), where('productId', '==', productId));
-        const querySnapshot = await getDocs(q);
-        const reviews = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Review));
-        return response(reviews);
-    },
-    create: async (review: any) => {
-        const docRef = await addDoc(collection(db, 'reviews'), {
-            ...review,
-            createdAt: new Date().toISOString()
-        });
-        return response({ id: docRef.id, ...review });
-    }
+ getByProduct: async (id:string) => response((await read<Review[]>('@demo_reviews',[])).filter(x=>x.productId===id)),
+ create: async (data:any) => { const all=await read<Review[]>('@demo_reviews',[]); const item={id:'review-'+Date.now(),...data,createdAt:new Date().toISOString()}; await write('@demo_reviews',[item,...all]); return response(item); }
 };
-
-// Export a default object for backward compatibility if needed, 
-// but preferably use named exports.
-const api = {
-    get: async (url: string) => {
-        // Basic implementation for banners if needed
-        if (url === '/banners') {
-            const querySnapshot = await getDocs(collection(db, 'banners'));
-            const banners = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            return response(banners);
-        }
-        throw new Error(`GET ${url} not implemented in Firestore adapter`);
-    },
-    post: async (url: string, data: any) => {
-        throw new Error(`POST ${url} not implemented in Firestore adapter`);
-    },
-    patch: async (url: string, data: any) => {
-        throw new Error(`PATCH ${url} not implemented in Firestore adapter`);
-    }
-};
-
+const api = { get: async (url:string) => { if(url==='/banners') return response(banners); throw new Error('Unsupported demo endpoint: '+url); }, post: async (_url:string,_data:any) => { throw new Error('This demo action is unavailable'); }, patch: async (_url:string,_data:any) => { throw new Error('This demo action is unavailable'); } };
 export default api;
