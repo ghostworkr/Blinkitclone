@@ -30,7 +30,7 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
       - name: Build offline demo APKs
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+        run: ./gradlew --no-daemon --stacktrace --info assembleDebug assembleRelease
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
