@@ -12,15 +12,25 @@ app.use(helmet());
 app.use(cors({origin:(origin,cb)=>{const allowed=(process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean); if(!origin||allowed.includes(origin)) return cb(null,true); cb(new Error('Origin not allowed'));}}));
 app.use(express.json({limit:'1mb'}));
 
+if(!process.env.DEMO_AUTH_SECRET) throw new Error('DEMO_AUTH_SECRET is required');
 if(!admin.apps.length){
   const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if(!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is required');
+  if(!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is required for Firestore data storage only');
   admin.initializeApp({credential:admin.credential.cert(JSON.parse(raw))});
 }
 const db=admin.firestore();
 const auth=async(req,res,next)=>{
-  try{const token=(req.headers.authorization||'').replace(/^Bearer\s+/,''); if(!token) return res.status(401).json({error:'Authentication required'}); req.user=await admin.auth().verifyIdToken(token); next();}
-  catch{return res.status(401).json({error:'Invalid or expired session'});}
+  try {
+    const token=(req.headers.authorization||'').replace(/^Bearer\\s+/,'');
+    const [head,payload,signature]=token.split('.');
+    if(!head||!payload||!signature) return res.status(401).json({error:'Authentication required'});
+    const expected=crypto.createHmac('sha256',process.env.DEMO_AUTH_SECRET).update(head+'.'+payload).digest('base64url');
+    const a=Buffer.from(expected),b=Buffer.from(signature);
+    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:'Invalid session'});
+    const claims=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));
+    if(!claims.sub||claims.exp<Date.now()/1000) return res.status(401).json({error:'Session expired'});
+    req.user={uid:claims.sub,phone:claims.phone}; next();
+  } catch { return res.status(401).json({error:'Invalid session'}); }
 };
 const razorpay=()=>new Razorpay({key_id:process.env.RAZORPAY_KEY_ID,key_secret:process.env.RAZORPAY_KEY_SECRET});
 let shiprocketToken=null,shiprocketExpires=0;
@@ -31,6 +41,15 @@ async function shiprocket(){
 }
 const sr=async(method,path,data)=>{const token=await shiprocket(); return axios({method,url:'https://apiv2.shiprocket.in/v1/external'+path,data,headers:{Authorization:'Bearer '+token}});};
 
+app.post('/v1/auth/demo-login',(req,res)=>{
+  const phone=String(req.body?.phone||'').replace(/\\D/g,'').slice(-10);
+  const otp=String(req.body?.otp||'');
+  if(!/^\\d{10}$/.test(phone)||!/^\\d{4,8}$/.test(otp)) return res.status(400).json({error:'Valid phone and demo OTP are required'});
+  const header=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
+  const payload=Buffer.from(JSON.stringify({sub:'phone:'+phone,phone,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+30*24*60*60})).toString('base64url');
+  const signature=crypto.createHmac('sha256',process.env.DEMO_AUTH_SECRET).update(header+'.'+payload).digest('base64url');
+  res.json({token:header+'.'+payload+'.'+signature,phone,mode:'demo'});
+});
 app.get('/health',(req,res)=>res.json({ok:true,service:'GRAM SETU Marketplace API'}));
 app.get('/v1/products',async(req,res)=>{
   try{const snap=await db.collection('products').where('active','==',true).limit(300).get(); res.json({products:snap.docs.map(d=>({id:d.id,...d.data()}))});}
