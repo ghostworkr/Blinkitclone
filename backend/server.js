@@ -48,7 +48,6 @@ app.post('/v1/delivery/quote',auth,async(req,res)=>{
     if(mode!=='intercity'&&!local.empty) return res.json({mode:'quick',eta:'30-60 minutes',deliveryPartner:'Local fulfilment',serviceable:true});
     const pickup=process.env.SHIPROCKET_PICKUP_POSTCODE;
     if(!pickup) return res.status(503).json({error:'Intercity pickup warehouse is not configured'});
-    const {data}=await sr('get','/courier/serviceability/',null);
     const response=await axios.get('https://apiv2.shiprocket.in/v1/external/courier/serviceability/',{params:{pickup_postcode:pickup,delivery_postcode:String(deliveryPostcode),weight:weightKg,cod:0},headers:{Authorization:'Bearer '+await shiprocket()}});
     const couriers=response.data?.data?.available_courier_companies||[];
     if(!couriers.length) return res.json({serviceable:false,mode:'intercity',message:'No courier service available for this PIN code'});
