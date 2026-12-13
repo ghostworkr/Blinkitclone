@@ -92,7 +92,7 @@ class OfflineDemoActivity : AppCompatActivity() {
 
     private fun readLocalState() {
         try { val o=JSONObject(prefs.getString("cart","{}") ?: "{}"); o.keys().forEach { cart[it.toInt()]=o.getInt(it) } } catch (_:Exception) {}
-        wishlist.addAll(prefs.getStringSet("wishlist",emptySet()) ?: emptySet())
+        wishlist.addAll((prefs.getStringSet("wishlist",emptySet()) ?: emptySet()).mapNotNull { it.toIntOrNull() })
     }
     private fun saveLocalState() {
         val o=JSONObject(); cart.forEach { (id,q)->o.put(id.toString(),q) }
@@ -110,7 +110,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         locationLabel=TextView(this).apply { text="⌖  "+(prefs.getString("address","Add your delivery location") ?: "Add your delivery location"); textSize=12f; setTextColor(Color.WHITE); setPadding(0,dp(7),0,0); setOnClickListener { showLocationPicker() } }
         header.addView(locationLabel)
         root.addView(header)
-        search=EditText(this).apply { hint="Search 150+ products"; singleLine=true; textSize=15f; setPadding(dp(14),dp(8),dp(14),dp(8)); background=rounded(Color.rgb(244,247,244),dp(12)) }
+        search=EditText(this).apply { hint="Search 150+ products"; isSingleLine=true; textSize=15f; setPadding(dp(14),dp(8),dp(14),dp(8)); background=rounded(Color.rgb(244,247,244),dp(12)) }
         val searchWrap=LinearLayout(this).apply { setPadding(dp(15),dp(10),dp(15),dp(7)) }
         searchWrap.addView(search,LinearLayout.LayoutParams(-1,dp(46))); root.addView(searchWrap)
         val scroll=ScrollView(this)
