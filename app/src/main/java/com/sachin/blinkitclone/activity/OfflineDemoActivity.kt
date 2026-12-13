@@ -5,6 +5,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.content.Context
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -71,6 +76,8 @@ class OfflineDemoActivity : AppCompatActivity() {
     private lateinit var list:LinearLayout
     private lateinit var search:EditText
     private lateinit var countLabel:TextView
+    private lateinit var locationLabel:TextView
+    private val locationPermissionRequest = 7102
     private var selectedCategory="All"
 
     override fun onCreate(savedInstanceState:Bundle?) {
@@ -80,6 +87,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         window.decorView.systemUiVisibility=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         readLocalState()
         buildScreen()
+        if (prefs.getString("phone", "").isNullOrBlank()) showPhoneLogin() else if (prefs.getString("address", "").isNullOrBlank()) showLocationPicker()
     }
 
     private fun readLocalState() {
@@ -99,7 +107,8 @@ class OfflineDemoActivity : AppCompatActivity() {
         top.addView(TextView(this).apply { text="ग्राम सेतु"; textSize=16f; setTextColor(Color.WHITE) })
         top.addView(TextView(this).apply { text="  ⋮"; textSize=24f; setTextColor(Color.WHITE); setOnClickListener { showMenu() } })
         header.addView(top)
-        header.addView(TextView(this).apply { text="⌖  Delivering to Demo Home  •  Sample location"; textSize=12f; setTextColor(Color.WHITE); setPadding(0,dp(7),0,0) })
+        locationLabel=TextView(this).apply { text="⌖  "+(prefs.getString("address","Add your delivery location") ?: "Add your delivery location"); textSize=12f; setTextColor(Color.WHITE); setPadding(0,dp(7),0,0); setOnClickListener { showLocationPicker() } }
+        header.addView(locationLabel)
         root.addView(header)
         search=EditText(this).apply { hint="Search 150+ products"; singleLine=true; textSize=15f; setPadding(dp(14),dp(8),dp(14),dp(8)); background=rounded(Color.rgb(244,247,244),dp(12)) }
         val searchWrap=LinearLayout(this).apply { setPadding(dp(15),dp(10),dp(15),dp(7)) }
@@ -202,7 +211,7 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showMenu() {
-        val options=arrayOf("My Demo Orders","My Wishlist","Delivery Information","About GRAM SETU","Reset Demo Data")
+        val options=arrayOf("My Demo Orders","My Wishlist","Change Delivery Location","My Account","Delivery Information","About GRAM SETU","Reset Demo Data")
         AlertDialog.Builder(this).setTitle("GRAM SETU MENU").setItems(options) { _,which ->
             when(which) {
                 0 -> showOrders()
@@ -212,6 +221,108 @@ class OfflineDemoActivity : AppCompatActivity() {
                 4 -> AlertDialog.Builder(this).setTitle("Reset demo data?").setMessage("This clears local cart, wishlist and demo order history.").setNegativeButton("CANCEL",null).setPositiveButton("RESET") { _,_ -> cart.clear(); wishlist.clear(); prefs.edit().clear().apply(); updateCartBar(); renderProducts() }.show()
             }
         }.show()
+    }
+
+
+    private fun showPhoneLogin() {
+        val box = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
+        box.addView(TextView(this).apply { text="Enter your mobile number to continue"; textSize=14f; setTextColor(ink) })
+        val phone = EditText(this).apply { hint="10-digit mobile number"; inputType=android.text.InputType.TYPE_CLASS_PHONE; setSingleLine(true); textSize=18f }
+        box.addView(phone)
+        AlertDialog.Builder(this).setTitle("Welcome to GRAM SETU")
+            .setView(box).setCancelable(false)
+            .setPositiveButton("CONTINUE",null).show().also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val value=phone.text.toString().filter { it.isDigit() }
+                    if(value.length!=10) { phone.error="Enter a valid 10-digit number"; return@setOnClickListener }
+                    dialog.dismiss()
+                    showDemoOtp(value)
+                }
+            }
+    }
+
+    private fun showDemoOtp(phone:String) {
+        val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
+        box.addView(TextView(this).apply { text="Demo verification for +91 $phone\\nUse the fixed demo OTP shown below."; textSize=13f; setTextColor(muted) })
+        val otp=EditText(this).apply { hint="Enter OTP"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setSingleLine(true); textSize=20f; setText("123456") }
+        box.addView(otp)
+        AlertDialog.Builder(this).setTitle("Verify mobile number").setView(box).setCancelable(false)
+            .setPositiveButton("VERIFY",null).setNegativeButton("BACK") { _,_ -> showPhoneLogin() }.show().also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    if(otp.text.toString().trim()=="123456") {
+                        prefs.edit().putString("phone",phone).apply()
+                        dialog.dismiss()
+                        Toast.makeText(this,"Demo login successful",Toast.LENGTH_SHORT).show()
+                        if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
+                    } else otp.error="Demo OTP is 123456"
+                }
+            }
+    }
+
+    private fun showLocationPicker() {
+        val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
+        box.addView(TextView(this).apply { text="Add the address where your demo order should be shown."; textSize=13f; setTextColor(muted) })
+        val address=EditText(this).apply {
+            hint="House / street, area, city, PIN code"; minLines=2; maxLines=3
+            setText(prefs.getString("address","") ?: "")
+        }
+        box.addView(address)
+        val gps=TextView(this).apply {
+            text="◎  USE CURRENT PHONE LOCATION"; textSize=12f; typeface=Typeface.DEFAULT_BOLD
+            setTextColor(green); setPadding(0,dp(15),0,dp(8))
+            setOnClickListener { requestCurrentLocation(address) }
+        }
+        box.addView(gps)
+        AlertDialog.Builder(this).setTitle("Delivery location").setView(box).setCancelable(false)
+            .setPositiveButton("SAVE ADDRESS",null).setNegativeButton("LATER") { _,_ ->
+                if(prefs.getString("address","").isNullOrBlank()) prefs.edit().putString("address","Demo Home • Location not set").apply()
+                updateLocationLabel()
+            }.show().also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val value=address.text.toString().trim()
+                    if(value.length<5) { address.error="Enter a complete demo address"; return@setOnClickListener }
+                    prefs.edit().putString("address",value).apply()
+                    dialog.dismiss()
+                    updateLocationLabel()
+                }
+            }
+    }
+
+    private fun requestCurrentLocation(address:EditText) {
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),locationPermissionRequest)
+            Toast.makeText(this,"Allow location access, then tap Use Current Phone Location again.",Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val manager=getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val providers=manager.getProviders(true)
+            val location=providers.asSequence().mapNotNull { provider ->
+                try { manager.getLastKnownLocation(provider) } catch (_:SecurityException) { null }
+            }.maxByOrNull { it.time }
+            if(location!=null) {
+                address.setText("Current location • %.5f, %.5f".format(Locale.US,location.latitude,location.longitude))
+            } else {
+                Toast.makeText(this,"No recent location fix. Turn on phone location or enter address manually.",Toast.LENGTH_LONG).show()
+                try { startActivity(android.content.Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_:Exception) {}
+            }
+        } catch (_:Exception) {
+            Toast.makeText(this,"Could not read phone location. Please enter address manually.",Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==locationPermissionRequest) {
+            if(grantResults.any { it==PackageManager.PERMISSION_GRANTED }) {
+                Toast.makeText(this,"Location permission granted. Tap Use Current Phone Location again.",Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(this,"Location permission not granted. You can type your address.",Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun updateLocationLabel() {
+        if(::locationLabel.isInitialized) locationLabel.text="⌖  "+(prefs.getString("address","Add delivery location") ?: "Add delivery location")
     }
 
     private fun updateCartBar() {
