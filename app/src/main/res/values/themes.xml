@@ -7,5 +7,5 @@
         <item name="colorSecondary">#F2B544</item>
     </style>
 
-    <style name="Theme.GramSetu" parent="Base.Theme.Blinkitclone" />
+    <style name="Theme.GramSetu" parent="Base.Theme.GramSetu" />
 </resources>
