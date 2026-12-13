@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("kotlin-kapt")
+    alias(libs.plugins.ksp)
 }
 
 val razorpayKeyId = providers.gradleProperty("RAZORPAY_KEY_ID")
@@ -90,11 +91,10 @@ dependencies {
     //shimmer effect
     implementation("com.facebook.shimmer:shimmer:0.5.0@aar")
     //room database
-    val room_version = "2.6.1"
+    val room_version = "2.7.2"
     implementation("androidx.room:room-runtime:$room_version")
-    annotationProcessor("androidx.room:room-compiler:$room_version")
-    // To use Kotlin annotation processing tool (kapt)
-    kapt("androidx.room:room-compiler:$room_version")
+    // Room uses KSP to support Kotlin 2.1 metadata without kapt incompatibilities.
+    ksp("androidx.room:room-compiler:$room_version")
     implementation("androidx.room:room-ktx:$room_version")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     annotationProcessor ("com.github.bumptech.glide:compiler:4.15.0")
