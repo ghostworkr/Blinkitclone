@@ -58,6 +58,11 @@ android {
 // Firebase is enabled only when the project owner supplies the matching config file.
 
 dependencies {
+    // Legacy screens still reference Firebase types at compile time.
+    // compileOnly keeps Firebase Auth/Database out of the APK; GRAM SETU login uses its demo OTP flow.
+    compileOnly("com.google.firebase:firebase-auth:23.2.1")
+    compileOnly("com.google.firebase:firebase-database:21.0.0")
+
     // Online marketplace services (Firebase config is supplied per deployment).
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
