@@ -109,6 +109,26 @@ class OfflineDemoActivity : AppCompatActivity() {
         }
     }
 
+    private fun syncRemoteCatalogue() {
+        if(com.sachin.blinkitclone.BuildConfig.API_BASE_URL.contains("example.com")) return
+        MarketplaceApi.get("v1/products") { ok,raw ->
+            if(!ok) return@get
+            try {
+                val array=JSONObject(raw).optJSONArray("products") ?: return@get
+                val parsed=mutableListOf<DemoProduct>()
+                for(i in 0 until array.length()) {
+                    val item=array.optJSONObject(i) ?: continue
+                    val id=item.optString("id").toIntOrNull() ?: (item.optString("id").hashCode() and 0x7fffffff)
+                    val name=item.optString("name")
+                    val price=item.optInt("sellingPrice",0)
+                    if(name.isBlank() || price<=0) continue
+                    val urls=item.optJSONArray("imageUrls")
+                    parsed.add(DemoProduct(id,name,item.optString("categoryName",item.optString("categoryId","General")),price,item.optInt("mrp",price),item.optString("description"),if(item.optString("fulfilmentType")=="local") "Local • 30–60 min" else "Sourced • Next-Day","image_prod",urls?.optString(0)))
+                }
+                if(parsed.isNotEmpty()) runOnUiThread { remoteProducts=parsed; renderProducts(); updateCartBar() }
+            } catch (_:Exception) {}
+        }
+    }
     private fun readLocalState() {
         try { val o=JSONObject(prefs.getString("cart","{}") ?: "{}"); o.keys().forEach { cart[it.toInt()]=o.getInt(it) } } catch (_:Exception) {}
         wishlist.addAll((prefs.getStringSet("wishlist",emptySet()) ?: emptySet()).mapNotNull { it.toIntOrNull() })
