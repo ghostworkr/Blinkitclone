@@ -9,6 +9,12 @@ plugins {
 val razorpayKeyId = providers.gradleProperty("RAZORPAY_KEY_ID")
     .orElse(providers.environmentVariable("RAZORPAY_KEY_ID"))
     .getOrElse("")
+val mapsApiKey = providers.gradleProperty("MAPS_API_KEY")
+    .orElse(providers.environmentVariable("MAPS_API_KEY"))
+    .getOrElse("")
+val apiBaseUrl = providers.gradleProperty("GRAMSETU_API_BASE_URL")
+    .orElse(providers.environmentVariable("GRAMSETU_API_BASE_URL"))
+    .getOrElse("https://api.example.com/")
 
 android {
     namespace = "com.sachin.blinkitclone"
@@ -21,6 +27,8 @@ android {
         versionCode = 1
         versionName = "1.1.0"
         buildConfigField("String", "RAZORPAY_KEY_ID", "\"$razorpayKeyId\"")
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -50,15 +58,15 @@ android {
 // Firebase is enabled only when the project owner supplies the matching config file.
 
 dependencies {
-    // Legacy Firebase/payment source files remain compileable, but these APIs are not packaged or initialized by the offline demo.
-    compileOnly(platform("com.google.firebase:firebase-bom:32.7.0"))
-    compileOnly(libs.firebase.database)
-    compileOnly("com.google.firebase:firebase-analytics")
-    compileOnly("com.google.firebase:firebase-auth-ktx")
-    compileOnly("com.google.firebase:firebase-storage-ktx")
-    compileOnly("com.google.firebase:firebase-database-ktx")
-    compileOnly("com.google.firebase:firebase-messaging-ktx:23.4.0")
-    compileOnly("com.razorpay:checkout:1.6.40")
+    // Online marketplace services (Firebase config is supplied per deployment).
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-storage")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.razorpay:checkout:1.6.40")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -93,5 +101,11 @@ dependencies {
     //retrofit
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-    //razorpay
+    // Online API client
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
