@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("kotlin-kapt")
-    alias(libs.plugins.google.gms.google.services)
 }
 
 android {
@@ -16,7 +15,8 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.1.0"
+        buildConfigField("String", "RAZORPAY_KEY_ID", "\"${providers.gradleProperty(\"RAZORPAY_KEY_ID\").orElse(providers.environmentVariable(\"RAZORPAY_KEY_ID\")).getOrElse(\"\")}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -39,7 +39,13 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
+}
+
+// Firebase is enabled only when the project owner supplies the matching config file.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 dependencies {
