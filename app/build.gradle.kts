@@ -1,5 +1,9 @@
 import com.android.build.api.dsl.ViewBinding
 
+val razorpayKeyId = providers.gradleProperty("RAZORPAY_KEY_ID")
+    .orElse(providers.environmentVariable("RAZORPAY_KEY_ID"))
+    .getOrElse("")
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
