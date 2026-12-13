@@ -450,59 +450,89 @@ class OfflineDemoActivity : AppCompatActivity() {
     private fun showPhoneLogin() {
         val root=authShell("Login or create account","Enter your mobile number to get started.")
         root.addView(TextView(this).apply { text="Mobile number"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
-        val phone=EditText(this).apply {
-            hint="10-digit mobile number"; inputType=android.text.InputType.TYPE_CLASS_PHONE
-            setSingleLine(true); textSize=18f; setPadding(dp(14),dp(12),dp(14),dp(12))
-            background=rounded(Color.rgb(245,247,245),dp(10))
-        }
+        val phone=EditText(this).apply { hint="+91 10-digit mobile number"; inputType=android.text.InputType.TYPE_CLASS_PHONE; setSingleLine(true); textSize=18f; setPadding(dp(14),dp(12),dp(14),dp(12)); background=rounded(Color.rgb(245,247,245),dp(10)) }
         root.addView(phone,LinearLayout.LayoutParams(-1,dp(54)))
-        root.addView(TextView(this).apply {
-            text="By continuing, you agree to the Terms and Privacy Policy."
-            textSize=11f; setTextColor(muted); setPadding(0,dp(14),0,dp(14))
-        })
-        val continueButton=button("CONTINUE",green)
-        root.addView(continueButton,LinearLayout.LayoutParams(-1,dp(52)))
-        continueButton.setOnClickListener {
-            val value=phone.text.toString().filter { it.isDigit() }
-            if(value.length!=10) { phone.error="Enter a valid 10-digit number"; return@setOnClickListener }
-            showDemoOtp(value)
+        root.addView(TextView(this).apply { text="A real verification code will be sent by SMS."; textSize=11f; setTextColor(muted); setPadding(0,dp(14),0,dp(14)) })
+        val go=button("CONTINUE",green); root.addView(go,LinearLayout.LayoutParams(-1,dp(52)))
+        go.setOnClickListener {
+            val number=phone.text.toString().filter { it.isDigit() }.takeLast(10)
+            if(number.length!=10) { phone.error="Enter a valid 10-digit number"; return@setOnClickListener }
+            beginPhoneVerification(number)
         }
-        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
-        root.addView(TextView(this).apply {
-            text="Proudly Made in India"; textSize=12f; setTextColor(muted); gravity=Gravity.CENTER
-        },LinearLayout.LayoutParams(-1,dp(34)))
-        setContentView(root)
-    }
-
-    private fun showDemoOtp(phone:String) {
-        val root=authShell("Verify your number","Enter the 6-digit code to continue.\n+91 $phone")
-        root.addView(TextView(this).apply { text="One-time password"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
-        val otp=EditText(this).apply {
-            hint="Enter 6-digit OTP"; inputType=android.text.InputType.TYPE_CLASS_NUMBER
-            setSingleLine(true); textSize=22f; setText("123456")
-            setPadding(dp(14),dp(12),dp(14),dp(12)); background=rounded(Color.rgb(245,247,245),dp(10))
-        }
-        root.addView(otp,LinearLayout.LayoutParams(-1,dp(56)))
-        root.addView(TextView(this).apply {
-            text="Preview sign-in code: 123456"; textSize=12f; setTextColor(muted); setPadding(0,dp(10),0,dp(18))
-        })
-        val verify=button("VERIFY & CONTINUE",green)
-        root.addView(verify,LinearLayout.LayoutParams(-1,dp(52)))
-        verify.setOnClickListener {
-            if(otp.text.toString().trim()=="123456") {
-                prefs.edit().putString("phone",phone).apply()
-                buildScreen()
-                if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
-            } else otp.error="Enter the preview code 123456"
-        }
-        val back=button("CHANGE MOBILE NUMBER",Color.rgb(238,246,240))
-        back.setTextColor(green)
-        val lp=LinearLayout.LayoutParams(-1,dp(48)); lp.topMargin=dp(10)
-        root.addView(back,lp)
-        back.setOnClickListener { showPhoneLogin() }
         root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
         root.addView(TextView(this).apply { text="Proudly Made in India"; textSize=12f; setTextColor(muted); gravity=Gravity.CENTER },LinearLayout.LayoutParams(-1,dp(34)))
         setContentView(root)
+    }
+
+    private fun beginPhoneVerification(number:String) {
+        if(FirebaseApp.initializeApp(this)==null) {
+            AlertDialog.Builder(this).setTitle("Online login setup pending")
+                .setMessage("Firebase Android configuration is required. Add app/google-services.json and enable Phone Authentication.")
+                .setPositiveButton("OK",null).show()
+            return
+        }
+        val auth=FirebaseAuth.getInstance()
+        firebaseAuth=auth
+        pendingPhone=number
+        val callbacks=object:PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential:PhoneAuthCredential) { finishPhoneSignIn(credential) }
+            override fun onVerificationFailed(error:Exception) {
+                AlertDialog.Builder(this@OfflineDemoActivity).setTitle("OTP not sent")
+                    .setMessage(error.localizedMessage ?: "Please check the number and try again.")
+                    .setPositiveButton("OK",null).show()
+            }
+            override fun onCodeSent(id:String,token:PhoneAuthProvider.ForceResendingToken) {
+                pendingVerificationId=id
+                showOtpEntry(number)
+            }
+        }
+        val options=PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber("+91"+number)
+            .setTimeout(60L,TimeUnit.SECONDS)
+            .setActivity(this)
+            .setCallbacks(callbacks)
+            .build()
+        PhoneAuthProvider.verifyPhoneNumber(options)
+        Toast.makeText(this,"Sending OTP…",Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showOtpEntry(number:String) {
+        val root=authShell("Verify your number","Enter the code sent to +91 "+number)
+        val code=EditText(this).apply { hint="6-digit OTP"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setSingleLine(true); textSize=22f; setPadding(dp(14),dp(12),dp(14),dp(12)); background=rounded(Color.rgb(245,247,245),dp(10)) }
+        root.addView(code,LinearLayout.LayoutParams(-1,dp(56)))
+        val verify=button("VERIFY & CONTINUE",green)
+        val lp=LinearLayout.LayoutParams(-1,dp(52)); lp.topMargin=dp(15); root.addView(verify,lp)
+        verify.setOnClickListener {
+            val value=code.text.toString().trim()
+            val id=pendingVerificationId
+            if(value.length!=6) { code.error="Enter 6 digits"; return@setOnClickListener }
+            if(id.isNullOrBlank()) { code.error="Request another OTP"; return@setOnClickListener }
+            finishPhoneSignIn(PhoneAuthProvider.getCredential(id,value))
+        }
+        val resend=button("RESEND OTP",Color.rgb(238,246,240)).apply { setTextColor(green) }
+        val rp=LinearLayout.LayoutParams(-1,dp(48)); rp.topMargin=dp(9); root.addView(resend,rp)
+        resend.setOnClickListener { beginPhoneVerification(number) }
+        val back=button("CHANGE NUMBER",Color.rgb(238,246,240)).apply { setTextColor(green) }
+        val bp=LinearLayout.LayoutParams(-1,dp(48)); bp.topMargin=dp(8); root.addView(back,bp)
+        back.setOnClickListener { showPhoneLogin() }
+        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
+        setContentView(root)
+    }
+
+    private fun finishPhoneSignIn(credential:PhoneAuthCredential) {
+        val auth=firebaseAuth ?: FirebaseAuth.getInstance()
+        auth.signInWithCredential(credential).addOnCompleteListener(this) { task ->
+            if(task.isSuccessful) {
+                val number=task.result?.user?.phoneNumber ?: pendingPhone ?: ""
+                prefs.edit().putString("phone",number).apply()
+                buildScreen()
+                if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
+            } else {
+                AlertDialog.Builder(this).setTitle("OTP verification failed")
+                    .setMessage(task.exception?.localizedMessage ?: "Invalid or expired OTP.")
+                    .setPositiveButton("OK",null).show()
+            }
+        }
     }
 
     private fun showLocationPicker() {
