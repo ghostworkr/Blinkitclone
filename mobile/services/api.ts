@@ -4,7 +4,7 @@ import { Product, Category, Cart, Order, Wishlist, Banner, ProductFilter, Review
 const response = <T>(data: T) => ({ data });
 const PRODUCT_IMAGES = [
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900',
-  'https://images.unsplash.com/photo-150 product-?w=900',
+  'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=900',
   'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900',
   'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900',
   'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=900',
