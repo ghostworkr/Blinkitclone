@@ -15,6 +15,12 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthCredential
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -83,6 +89,9 @@ class OfflineDemoActivity : AppCompatActivity() {
     private lateinit var locationLabel:TextView
     private val locationPermissionRequest = 7102
     private var selectedCategory="All"
+    private var firebaseAuth:FirebaseAuth?=null
+    private var pendingVerificationId:String?=null
+    private var pendingPhone:String?=null
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
