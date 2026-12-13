@@ -7,7 +7,6 @@ on:
       - ".github/workflows/build-amazon-apk.yml"
 permissions:
   contents: read
-  actions: write
 jobs:
   android-apk:
     runs-on: ubuntu-latest
@@ -32,11 +31,28 @@ jobs:
         run: npm ci
       - name: Generate Android project
         run: npx expo prebuild --platform android --non-interactive
+      - name: Configure Maven Central mirror fallback
+        run: |
+          cat > android/gradle-mirror.init.gradle <<'EOF'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          allprojects {
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          EOF
       - name: Build release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew -I gradle-mirror.init.gradle assembleRelease --no-daemon --refresh-dependencies
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
