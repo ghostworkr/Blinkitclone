@@ -25,7 +25,7 @@ The application ID remains `com.sachin.blinkitclone` to avoid silently breaking 
 ## External configuration required
 
 1. Add the correct Firebase `app/google-services.json` for this Android application. Without it, Firebase Authentication/Realtime Database-backed screens cannot be considered production-ready. Never commit private service-account credentials.
-2. Add Razorpay key using Gradle property `RAZORPAY_KEY_ID` or environment variable of the same name. CI should store production values as GitHub Actions secrets. If absent, checkout records a clearly-labelled demo order and does not collect payment.
+2. Add Razorpay key using Gradle property `RAZORPAY_KEY_ID` or environment variable of the same name. CI should store production values as GitHub Actions secrets. If absent, the checkout code skips payment collection and attempts to save an order through the existing Firebase backend. This is not an offline demo mode; the Firebase Android configuration and working database/auth setup are still required for that path.
 3. Configure Firebase Realtime Database rules, OTP phone-auth providers, storage rules and production data.
 4. Supplier onboarding, supplier confirmation callbacks, delivery partner integration and live location tracking require real service contracts and backend credentials.
 
@@ -37,4 +37,5 @@ GitHub Actions builds debug and release APKs and uploads both as workflow artifa
 
 - Firebase config is intentionally not fabricated; add the matching `google-services.json`.
 - Payment is demo-only when no Razorpay key is supplied.
-- Supplier sourcing and the separate admin application need a backend/admin implementation before live operations.
+- The requested customer sourcing-request UI, supplier confirmation workflow and a separate admin application have not yet been implemented. The current product/order code is still the inherited Firebase flow.
+- Local catalogue demo mode and offline sign-in/order persistence are not implemented; without Firebase configuration the app is not yet a runnable end-to-end demo.
