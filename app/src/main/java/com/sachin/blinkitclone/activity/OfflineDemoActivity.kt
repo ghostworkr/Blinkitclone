@@ -144,14 +144,22 @@ class OfflineDemoActivity : AppCompatActivity() {
         banner.addView(TextView(this).apply { text="Groceries • Food • Fashion • Electronics • Hardware"; textSize=12f; setTextColor(muted); setPadding(0,dp(5),0,0) })
         list.addView(banner)
         list.addView(TextView(this).apply { text="SHOP BY CATEGORY"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(8)) })
-        val catScroll=HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled=false }
-        val cats=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
         val categories=listOf("All")+DemoCatalog.products.map { it.category }.distinct()
+        val categoryGrid=android.widget.GridLayout(this).apply { columnCount=3; useDefaultMargins=false }
         categories.forEach { c ->
-            val chip=TextView(this).apply { text=c; textSize=12f; setTextColor(if(selectedCategory==c) Color.WHITE else green); setPadding(dp(13),dp(9),dp(13),dp(9)); background=rounded(if(selectedCategory==c) green else Color.rgb(238,246,240),dp(24)); setOnClickListener { selectedCategory=c; renderProducts() } }
-            val lp=LinearLayout.LayoutParams(-2,-2); lp.marginEnd=dp(7); cats.addView(chip,lp)
+            val group=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(dp(4),dp(7),dp(4),dp(7)); background=rounded(if(selectedCategory==c) Color.rgb(222,242,229) else Color.rgb(238,248,247),dp(12)); setOnClickListener { selectedCategory=c; renderProducts() } }
+            val icon=ImageView(this).apply {
+                val p=DemoCatalog.products.firstOrNull { it.category==c }
+                val res=if(c=="All") 0 else resources.getIdentifier(p?.image ?: "image_prod","drawable",packageName)
+                if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+                scaleType=ImageView.ScaleType.CENTER_CROP
+            }
+            group.addView(icon,LinearLayout.LayoutParams(-1,dp(68)))
+            group.addView(TextView(this).apply { text=c; textSize=11f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; setTextColor(if(selectedCategory==c) green else ink); maxLines=2; setPadding(dp(2),dp(5),dp(2),0) })
+            val cell=android.widget.GridLayout.LayoutParams().apply { width=0; height=dp(112); columnSpec=android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f); setMargins(dp(3),dp(3),dp(3),dp(3)) }
+            categoryGrid.addView(group,cell)
         }
-        catScroll.addView(cats); list.addView(catScroll)
+        list.addView(categoryGrid)
         val q=search.text.toString().trim().lowercase(Locale.getDefault())
         val shown=DemoCatalog.products.filter { (selectedCategory=="All" || it.category==selectedCategory) && (q.isEmpty() || it.name.lowercase().contains(q) || it.category.lowercase().contains(q)) }
         list.addView(TextView(this).apply { text=shown.size.toString()+" PRODUCTS"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(17),0,dp(9)) })
@@ -279,12 +287,13 @@ class OfflineDemoActivity : AppCompatActivity() {
 
     private fun placeDemoOrder(total:Int,itemKinds:Int) {
         val orders=try { JSONArray(prefs.getString("orders","[]")) } catch (_:Exception) { JSONArray() }
-        val id="GS-DEMO-"+System.currentTimeMillis().toString().takeLast(6)
+        val id="GS-"+System.currentTimeMillis().toString().takeLast(8)
         val date=SimpleDateFormat("dd MMM yyyy, hh:mm a",Locale.getDefault()).format(Date())
-        orders.put(JSONObject().put("id",id).put("total",total).put("items",itemKinds).put("status","Demo order placed").put("date",date))
+        val order=JSONObject().put("id",id).put("total",total).put("items",itemKinds).put("status","Order confirmed").put("date",date)
+        orders.put(order)
         prefs.edit().putString("orders",orders.toString()).apply()
-        cart.clear(); saveLocalState(); updateCartBar(); renderProducts()
-        AlertDialog.Builder(this).setTitle("Demo order successful").setMessage("Order ID: "+id+"\nAmount: ₹"+total+"\n\nSaved only on this device. No payment or delivery request was made.").setPositiveButton("DONE",null).show()
+        cart.clear(); saveLocalState(); updateCartBar()
+        showTrackingPage(order)
     }
 
     private fun showOrders() {
