@@ -105,6 +105,7 @@ class OfflineDemoActivity : AppCompatActivity() {
             showPhoneLogin()
         } else {
             buildScreen()
+            syncRemoteCatalogue()
             if (prefs.getString("address", "").isNullOrBlank()) showLocationPicker()
         }
     }
