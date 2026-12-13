@@ -507,17 +507,32 @@ class OfflineDemoActivity : AppCompatActivity() {
 
     private fun finishPhoneSignIn(number:String) {
         prefs.edit().putString("phone",number).apply()
-        if(!com.sachin.blinkitclone.BuildConfig.API_BASE_URL.contains("example.com")) {
-            MarketplaceApi.post("v1/auth/demo-login",JSONObject().put("phone",number).put("otp","1234")) { ok,raw ->
-                if(ok) try {
-                    val token=JSONObject(raw).optString("token")
-                    if(token.isNotBlank()) { prefs.edit().putString("api_token",token).apply(); MarketplaceApi.setToken(token) }
-                } catch (_:Exception) {}
+        val openMarketplace={
+            runOnUiThread {
+                buildScreen()
+                syncRemoteCatalogue()
+                if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
             }
         }
-        buildScreen()
-        syncRemoteCatalogue()
-        if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
+        if(com.sachin.blinkitclone.BuildConfig.API_BASE_URL.contains("example.com")) {
+            openMarketplace()
+        } else {
+            MarketplaceApi.post("v1/auth/demo-login",JSONObject().put("phone",number).put("otp","1234")) { ok,raw ->
+                runOnUiThread {
+                    if(ok) {
+                        try {
+                            val token=JSONObject(raw).optString("token")
+                            if(token.isNotBlank()) { prefs.edit().putString("api_token",token).apply(); MarketplaceApi.setToken(token); openMarketplace() }
+                            else Toast.makeText(this,"Login session could not be created. Try again.",Toast.LENGTH_LONG).show()
+                        } catch (_:Exception) { Toast.makeText(this,"Login response was invalid. Try again.",Toast.LENGTH_LONG).show() }
+                    } else {
+                        prefs.edit().remove("phone").apply()
+                        Toast.makeText(this,"Could not connect to GRAM SETU. Check internet and try again.",Toast.LENGTH_LONG).show()
+                        showPhoneLogin()
+                    }
+                }
+            }
+        }
     }
 
     private fun showLocationPicker() {
