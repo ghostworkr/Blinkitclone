@@ -47,7 +47,11 @@ private object DemoCatalog {
         val result = mutableListOf<DemoProduct>()
         var id = 1
         groups.forEachIndexed { gi,g ->
-            g.names.forEachIndexed { ni,name ->
+            val variants = listOf("Value Pack","Family Pack","Premium Pack","Combo Pack")
+            val expandedNames = (0 until 5).flatMap { batch ->
+                g.names.map { baseName -> if(batch==0) baseName else "$"+"{baseName} • $"+ "{variants[batch-1]}" }
+            }
+            expandedNames.forEachIndexed { ni,name ->
                 val price = g.base + ((gi*37 + ni*19) % g.base.coerceAtLeast(20))
                 val desc = when(g.category) {
                     "Fruits & Vegetables" -> "Carefully selected " + name.lowercase() + " for everyday freshness. Quality checked and packed for your home."
@@ -86,8 +90,12 @@ class OfflineDemoActivity : AppCompatActivity() {
         window.navigationBarColor=Color.WHITE
         window.decorView.systemUiVisibility=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         readLocalState()
-        buildScreen()
-        if (prefs.getString("phone", "").isNullOrBlank()) showPhoneLogin() else if (prefs.getString("address", "").isNullOrBlank()) showLocationPicker()
+        if (prefs.getString("phone", "").isNullOrBlank()) {
+            showPhoneLogin()
+        } else {
+            buildScreen()
+            if (prefs.getString("address", "").isNullOrBlank()) showLocationPicker()
+        }
     }
 
     private fun readLocalState() {
@@ -224,39 +232,86 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
 
+    private fun authShell(title:String, subtitle:String):LinearLayout {
+        val root=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(24),dp(34),dp(24),dp(24))
+        }
+        root.addView(TextView(this).apply {
+            text="GRAM SETU"; textSize=28f; typeface=Typeface.DEFAULT_BOLD
+            setTextColor(green); gravity=Gravity.CENTER
+        },LinearLayout.LayoutParams(-1,dp(62)))
+        root.addView(TextView(this).apply {
+            text="ग्राम सेतु  •  Proudly Made in India"; textSize=12f
+            setTextColor(muted); gravity=Gravity.CENTER
+        },LinearLayout.LayoutParams(-1,dp(30)))
+        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
+        root.addView(TextView(this).apply {
+            text=title; textSize=25f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink)
+        })
+        root.addView(TextView(this).apply {
+            text=subtitle; textSize=14f; setTextColor(muted); setPadding(0,dp(9),0,dp(20))
+        })
+        return root
+    }
+
     private fun showPhoneLogin() {
-        val box = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
-        box.addView(TextView(this).apply { text="Enter your mobile number to continue"; textSize=14f; setTextColor(ink) })
-        val phone = EditText(this).apply { hint="10-digit mobile number"; inputType=android.text.InputType.TYPE_CLASS_PHONE; setSingleLine(true); textSize=18f }
-        box.addView(phone)
-        AlertDialog.Builder(this).setTitle("Welcome to GRAM SETU")
-            .setView(box).setCancelable(false)
-            .setPositiveButton("CONTINUE",null).show().also { dialog ->
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val value=phone.text.toString().filter { it.isDigit() }
-                    if(value.length!=10) { phone.error="Enter a valid 10-digit number"; return@setOnClickListener }
-                    dialog.dismiss()
-                    showDemoOtp(value)
-                }
-            }
+        val root=authShell("Login or create account","Enter your mobile number to get started.")
+        root.addView(TextView(this).apply { text="Mobile number"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        val phone=EditText(this).apply {
+            hint="10-digit mobile number"; inputType=android.text.InputType.TYPE_CLASS_PHONE
+            setSingleLine(true); textSize=18f; setPadding(dp(14),dp(12),dp(14),dp(12))
+            background=rounded(Color.rgb(245,247,245),dp(10))
+        }
+        root.addView(phone,LinearLayout.LayoutParams(-1,dp(54)))
+        root.addView(TextView(this).apply {
+            text="By continuing, you agree to the Terms and Privacy Policy."
+            textSize=11f; setTextColor(muted); setPadding(0,dp(14),0,dp(14))
+        })
+        val continueButton=button("CONTINUE",green)
+        root.addView(continueButton,LinearLayout.LayoutParams(-1,dp(52)))
+        continueButton.setOnClickListener {
+            val value=phone.text.toString().filter { it.isDigit() }
+            if(value.length!=10) { phone.error="Enter a valid 10-digit number"; return@setOnClickListener }
+            showDemoOtp(value)
+        }
+        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
+        root.addView(TextView(this).apply {
+            text="Proudly Made in India"; textSize=12f; setTextColor(muted); gravity=Gravity.CENTER
+        },LinearLayout.LayoutParams(-1,dp(34)))
+        setContentView(root)
     }
 
     private fun showDemoOtp(phone:String) {
-        val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(8),dp(20),0) }
-        box.addView(TextView(this).apply { text="Demo verification for +91 $phone\\nUse the fixed demo OTP shown below."; textSize=13f; setTextColor(muted) })
-        val otp=EditText(this).apply { hint="Enter OTP"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setSingleLine(true); textSize=20f; setText("123456") }
-        box.addView(otp)
-        AlertDialog.Builder(this).setTitle("Verify mobile number").setView(box).setCancelable(false)
-            .setPositiveButton("VERIFY",null).setNegativeButton("BACK") { _,_ -> showPhoneLogin() }.show().also { dialog ->
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    if(otp.text.toString().trim()=="123456") {
-                        prefs.edit().putString("phone",phone).apply()
-                        dialog.dismiss()
-                        Toast.makeText(this,"Demo login successful",Toast.LENGTH_SHORT).show()
-                        if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
-                    } else otp.error="Demo OTP is 123456"
-                }
-            }
+        val root=authShell("Verify your number","Enter the 6-digit code to continue.\n+91 $phone")
+        root.addView(TextView(this).apply { text="One-time password"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        val otp=EditText(this).apply {
+            hint="Enter 6-digit OTP"; inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true); textSize=22f; setText("123456")
+            setPadding(dp(14),dp(12),dp(14),dp(12)); background=rounded(Color.rgb(245,247,245),dp(10))
+        }
+        root.addView(otp,LinearLayout.LayoutParams(-1,dp(56)))
+        root.addView(TextView(this).apply {
+            text="Preview sign-in code: 123456"; textSize=12f; setTextColor(muted); setPadding(0,dp(10),0,dp(18))
+        })
+        val verify=button("VERIFY & CONTINUE",green)
+        root.addView(verify,LinearLayout.LayoutParams(-1,dp(52)))
+        verify.setOnClickListener {
+            if(otp.text.toString().trim()=="123456") {
+                prefs.edit().putString("phone",phone).apply()
+                buildScreen()
+                if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
+            } else otp.error="Enter the preview code 123456"
+        }
+        val back=button("CHANGE MOBILE NUMBER",Color.rgb(238,246,240))
+        back.setTextColor(green)
+        val lp=LinearLayout.LayoutParams(-1,dp(48)); lp.topMargin=dp(10)
+        root.addView(back,lp)
+        back.setOnClickListener { showPhoneLogin() }
+        root.addView(android.view.View(this),LinearLayout.LayoutParams(1,0,1f))
+        root.addView(TextView(this).apply { text="Proudly Made in India"; textSize=12f; setTextColor(muted); gravity=Gravity.CENTER },LinearLayout.LayoutParams(-1,dp(34)))
+        setContentView(root)
     }
 
     private fun showLocationPicker() {
