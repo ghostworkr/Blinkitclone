@@ -219,14 +219,17 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showMenu() {
-        val options=arrayOf("My Demo Orders","My Wishlist","Change Delivery Location","My Account","Delivery Information","About GRAM SETU","Reset Demo Data")
+        val options=arrayOf("My Orders","My Wishlist","Change Delivery Location","My Account","Delivery Information","About GRAM SETU","Log Out","Reset App Data")
         AlertDialog.Builder(this).setTitle("GRAM SETU MENU").setItems(options) { _,which ->
             when(which) {
                 0 -> showOrders()
-                1 -> { val names=wishlist.mapNotNull { id->DemoCatalog.products.find { it.id==id }?.name }; AlertDialog.Builder(this).setTitle("My Wishlist").setMessage(if(names.isEmpty()) "Your wishlist is empty." else names.joinToString("\n")).setPositiveButton("OK",null).show() }
-                2 -> AlertDialog.Builder(this).setTitle("Delivery options").setMessage("Local inventory: 30–60 minutes (demo estimate).\nSourced products: Next-Day (demo estimate).\nNo real delivery service is connected.").setPositiveButton("OK",null).show()
-                3 -> AlertDialog.Builder(this).setTitle("GRAM SETU • ग्राम सेतु").setMessage("A local-first Indian commerce demo. All products, prices, cart and orders are sample data stored on this device.").setPositiveButton("OK",null).show()
-                4 -> AlertDialog.Builder(this).setTitle("Reset demo data?").setMessage("This clears local cart, wishlist and demo order history.").setNegativeButton("CANCEL",null).setPositiveButton("RESET") { _,_ -> cart.clear(); wishlist.clear(); prefs.edit().clear().apply(); updateCartBar(); renderProducts() }.show()
+                1 -> { val names=wishlist.mapNotNull { id->DemoCatalog.products.find { it.id==id }?.name }; AlertDialog.Builder(this).setTitle("My Wishlist").setMessage(if(names.isEmpty()) "Your wishlist is empty." else names.joinToString("\\n")).setPositiveButton("OK",null).show() }
+                2 -> showLocationPicker()
+                3 -> AlertDialog.Builder(this).setTitle("My Account").setMessage("Mobile: +91 "+(prefs.getString("phone","") ?: "")+"\\nAddress: "+(prefs.getString("address","Not set") ?: "Not set")).setPositiveButton("OK",null).show()
+                4 -> AlertDialog.Builder(this).setTitle("Delivery Information").setMessage("Nearby stock: estimated 30–60 minutes.\\nSourced catalogue: estimated next-day delivery. Actual availability is not connected in this offline build.").setPositiveButton("OK",null).show()
+                5 -> AlertDialog.Builder(this).setTitle("GRAM SETU • ग्राम सेतु").setMessage("Proudly Made in India. A local marketplace preview with locally stored sample catalogue and orders.").setPositiveButton("OK",null).show()
+                6 -> { prefs.edit().remove("phone").apply(); showPhoneLogin() }
+                7 -> AlertDialog.Builder(this).setTitle("Reset app data?").setMessage("This clears local cart, wishlist, account and order history.").setNegativeButton("CANCEL",null).setPositiveButton("RESET") { _,_ -> cart.clear(); wishlist.clear(); prefs.edit().clear().apply(); updateCartBar(); renderProducts() }.show()
             }
         }.show()
     }
