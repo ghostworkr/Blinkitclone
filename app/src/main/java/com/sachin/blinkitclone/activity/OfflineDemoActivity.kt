@@ -235,7 +235,8 @@ class OfflineDemoActivity : AppCompatActivity() {
         val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(8),dp(18),dp(18)) }
         val image=ImageView(this).apply {
             val res=resources.getIdentifier(p.image,"drawable",packageName)
-            if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+            if(!p.imageUrl.isNullOrBlank()) com.bumptech.glide.Glide.with(this@OfflineDemoActivity).load(p.imageUrl).centerCrop().into(this)
+            else if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
             scaleType=ImageView.ScaleType.CENTER_CROP; background=rounded(Color.rgb(246,248,246),dp(16))
         }
         body.addView(image,LinearLayout.LayoutParams(-1,dp(230)))
