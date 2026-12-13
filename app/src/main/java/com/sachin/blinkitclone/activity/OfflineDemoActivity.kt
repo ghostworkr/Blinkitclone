@@ -101,12 +101,16 @@ class OfflineDemoActivity : AppCompatActivity() {
         window.navigationBarColor=Color.WHITE
         window.decorView.systemUiVisibility=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         readLocalState()
-        if (prefs.getString("phone", "").isNullOrBlank()) {
+        val firebaseReady=FirebaseApp.initializeApp(this)!=null
+        val signedInUser=if(firebaseReady) FirebaseAuth.getInstance().currentUser else null
+        if(signedInUser==null) {
+            prefs.edit().remove("phone").apply()
             showPhoneLogin()
         } else {
+            prefs.edit().putString("phone",signedInUser.phoneNumber ?: "").apply()
             buildScreen()
             syncRemoteCatalogue()
-            if (prefs.getString("address", "").isNullOrBlank()) showLocationPicker()
+            if(prefs.getString("address","").isNullOrBlank()) showLocationPicker()
         }
     }
 
@@ -393,7 +397,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         val actions=listOf<()->Unit>(
             { showAccountPage() }, { showOrders() }, { showCategoriesPage() }, { showWishlistPage() },
             { showLocationPicker() }, { showDeliveryInfoPage() }, { showAboutPage() },
-            { prefs.edit().remove("phone").apply(); showPhoneLogin() }
+            { FirebaseAuth.getInstance().signOut(); prefs.edit().remove("phone").apply(); showPhoneLogin() }
         )
         options.forEachIndexed { index,label ->
             val item=TextView(this).apply { text=label+"     ›"; textSize=16f; setTextColor(ink); setPadding(dp(16),dp(17),dp(12),dp(17)); background=rounded(Color.WHITE,dp(12)); setOnClickListener { actions[index]() } }
