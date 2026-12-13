@@ -20,7 +20,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.1.0"
-        buildConfigField("String", "RAZORPAY_KEY_ID", "\"${providers.gradleProperty(\"RAZORPAY_KEY_ID\").orElse(providers.environmentVariable(\"RAZORPAY_KEY_ID\")).getOrElse(\"\")}\"")
+        buildConfigField("String", "RAZORPAY_KEY_ID", "\\\"$razorpayKeyId\\\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
