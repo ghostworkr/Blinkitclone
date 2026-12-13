@@ -89,7 +89,7 @@ class OfflineDemoActivity : AppCompatActivity() {
     private var pendingAddressField:EditText?=null
     private var selectedCategory="All"
     private var remoteProducts:List<DemoProduct>?=null
-    private val allProducts:List<DemoProduct> get()=remoteProducts ?: allProducts
+    private val allProducts:List<DemoProduct> get()=remoteProducts ?: DemoCatalog.products
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
