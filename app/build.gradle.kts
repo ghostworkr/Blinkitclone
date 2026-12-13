@@ -1,14 +1,14 @@
 import com.android.build.api.dsl.ViewBinding
 
-val razorpayKeyId = providers.gradleProperty("RAZORPAY_KEY_ID")
-    .orElse(providers.environmentVariable("RAZORPAY_KEY_ID"))
-    .getOrElse("")
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("kotlin-kapt")
 }
+
+val razorpayKeyId = providers.gradleProperty("RAZORPAY_KEY_ID")
+    .orElse(providers.environmentVariable("RAZORPAY_KEY_ID"))
+    .getOrElse("")
 
 android {
     namespace = "com.sachin.blinkitclone"
@@ -20,7 +20,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.1.0"
-        buildConfigField("String", "RAZORPAY_KEY_ID", "\\\"$razorpayKeyId\\\"")
+        buildConfigField("String", "RAZORPAY_KEY_ID", "\"$razorpayKeyId\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
