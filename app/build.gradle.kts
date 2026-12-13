@@ -50,6 +50,15 @@ android {
 // Firebase is enabled only when the project owner supplies the matching config file.
 
 dependencies {
+    // Legacy Firebase/payment source files remain compileable, but these APIs are not packaged or initialized by the offline demo.
+    compileOnly(platform("com.google.firebase:firebase-bom:32.7.0"))
+    compileOnly(libs.firebase.database)
+    compileOnly("com.google.firebase:firebase-analytics")
+    compileOnly("com.google.firebase:firebase-auth-ktx")
+    compileOnly("com.google.firebase:firebase-storage-ktx")
+    compileOnly("com.google.firebase:firebase-database-ktx")
+    compileOnly("com.google.firebase:firebase-messaging-ktx:23.4.0")
+    compileOnly("com.razorpay:checkout:1.6.40")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
