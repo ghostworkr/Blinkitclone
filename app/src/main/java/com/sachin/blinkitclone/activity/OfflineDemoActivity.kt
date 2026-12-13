@@ -1,0 +1,227 @@
+package com.sachin.blinkitclone.activity
+
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private data class DemoProduct(val id:Int,val name:String,val category:String,val price:Int,val mrp:Int,val description:String,val delivery:String,val image:String)
+
+private object DemoCatalog {
+    private data class Group(val category:String,val delivery:String,val image:String,val names:List<String>,val base:Int)
+    val products:List<DemoProduct> = run {
+        val groups = listOf(
+            Group("Fruits & Vegetables","30–60 min","vegetable",listOf("Alphonso Mango","Banana Robusta","Kashmiri Apple","Nagpur Orange","Pomegranate","Green Grapes","Papaya","Watermelon","Fresh Guava","Sweet Lime"),35),
+            Group("Fruits & Vegetables","30–60 min","vegetable",listOf("Tomato","Potato","Onion","Green Chilli","Cucumber","Cauliflower","Spinach","Coriander Leaves","Capsicum","Carrot"),18),
+            Group("Milk & Dairy","30–60 min","milma_milk",listOf("Full Cream Milk 1L","Toned Milk 1L","Curd 500g","Paneer 200g","Butter 100g","Cheese Slices","Fresh Cream","Buttermilk","Ghee 500ml","Flavoured Yogurt"),28),
+            Group("Grocery & Staples","30–60 min","atta_rice",listOf("Basmati Rice 1kg","Wheat Atta 5kg","Toor Dal 1kg","Moong Dal 1kg","Chana Dal 1kg","Poha 500g","Sugar 1kg","Iodised Salt 1kg","Besan 1kg","Cooking Oil 1L"),42),
+            Group("Snacks & Beverages","30–60 min","munchies",listOf("Masala Potato Chips","Classic Salted Chips","Chocolate Cookies","Cream Biscuits","Roasted Peanuts","Namkeen Mixture","Instant Noodles","Fruit Juice 1L","Cola Drink 750ml","Green Tea Pack"),15),
+            Group("Personal & Home Care","30–60 min","personal_care",listOf("Bathing Soap Pack","Herbal Shampoo","Toothpaste 150g","Toothbrush Pack","Handwash 250ml","Laundry Detergent 1kg","Dishwash Liquid","Floor Cleaner 1L","Toilet Cleaner","Hair Oil 200ml"),35),
+            Group("Bakery & Breakfast","30–60 min","bakery_biscuits",listOf("Brown Bread","White Bread","Whole Wheat Bread","Burger Buns","Pav Pack","Rusk Toast","Oats 500g","Corn Flakes 500g","Peanut Butter","Strawberry Jam"),25),
+            Group("Electronics","Next-Day","image_prod",listOf("Bluetooth Earbuds","Wireless Mouse","USB-C Cable","Fast Charger 20W","Power Bank 10000mAh","Bluetooth Speaker","Smart LED Bulb","Keyboard USB","Phone Stand","Wired Headphones"),249),
+            Group("Home Appliances","Next-Day","home_office",listOf("Electric Kettle","Hand Blender","Mixer Grinder","Table Fan","Emergency LED Light","Steam Iron","Room Heater","Induction Cooktop","Digital Weighing Scale","Air Purifier Mini"),699),
+            Group("Fashion","Next-Day","home_office",listOf("Men Cotton T-Shirt","Women Kurti","Casual Shirt","Denim Jeans","Track Pants","Cotton Leggings","Kids T-Shirt","Cotton Saree","Sports Socks Pack","Everyday Backpack"),199),
+            Group("Hardware & Tools","Next-Day","home_office",listOf("Screwdriver Set","Claw Hammer","Measuring Tape 5m","Adjustable Spanner","Combination Plier","LED Work Light","Drill Bit Set","Wall Hooks Pack","PVC Electrical Tape","Tool Box Small"),89),
+            Group("Agriculture Products","Next-Day","organic_premium",listOf("Vegetable Seeds Mix","Tomato Seeds Pack","Drip Irrigation Kit","Garden Hand Sprayer","Coir Potting Mix","Organic Vermicompost","Pruning Shears","Seedling Tray","Garden Hose 10m","Neem Cake Fertilizer"),59),
+            Group("Furniture & Decor","Next-Day","home_office",listOf("Foldable Study Table","Plastic Storage Rack","Cushion Set","Wall Clock","Table Lamp","Doormat","Decorative Planter","Laundry Basket","Shoe Organizer","Wall Photo Frame"),249),
+            Group("Kitchen & Dining","Next-Day","sauce_spreads",listOf("Stainless Steel Bottle","Lunch Box Set","Nonstick Fry Pan","Pressure Cooker 3L","Glass Storage Jars","Dinner Plate Set","Kitchen Knife Set","Chopping Board","Insulated Casserole","Measuring Cup Set"),129),
+            Group("Baby Care","30–60 min","baby",listOf("Baby Wipes Pack","Baby Diapers Small","Baby Diapers Medium","Baby Lotion","Baby Shampoo","Baby Powder","Feeding Bottle","Baby Soap Pack","Soft Baby Towel","Baby Cereal"),79),
+            Group("Pet Care","30–60 min","pet_care",listOf("Adult Dog Food 1kg","Puppy Food 1kg","Cat Food 1kg","Cat Litter 2kg","Dog Treats","Pet Shampoo","Chew Toy","Pet Feeding Bowl","Bird Seed Mix","Pet Grooming Brush"),99)
+        )
+        val result = mutableListOf<DemoProduct>()
+        var id = 1
+        groups.forEachIndexed { gi,g ->
+            g.names.forEachIndexed { ni,name ->
+                val price = g.base + ((gi*37 + ni*19) % g.base.coerceAtLeast(20))
+                val desc = when(g.category) {
+                    "Fruits & Vegetables" -> "Carefully selected " + name.lowercase() + " for everyday freshness. Quality checked and packed for your home."
+                    "Milk & Dairy" -> "Daily-use dairy essential with rich taste and dependable quality. Sample catalogue listing."
+                    "Grocery & Staples" -> "A kitchen staple selected for daily Indian cooking. Convenient pack with clear demo pricing."
+                    "Snacks & Beverages" -> "A tasty pantry pick for snack time, family sharing and everyday refreshment."
+                    "Electronics" -> "Everyday tech accessory with practical features. Specifications are illustrative demo details."
+                    "Agriculture Products" -> "Useful farm and garden supply for routine cultivation. Sample listing; verify suitability before real use."
+                    else -> "A useful " + g.category.lowercase() + " pick with practical everyday value. Sample listing with illustrative product details."
+                }
+                result.add(DemoProduct(id++,name,g.category,price,price+price*(10+(ni%3)*5)/100,desc,
+                    if(g.delivery=="30–60 min") "Local • 30–60 min" else "Sourced • Next-Day",g.image))
+            }
+        }
+        result
+    }
+}
+
+class OfflineDemoActivity : AppCompatActivity() {
+    private val green=Color.rgb(22,132,71)
+    private val ink=Color.rgb(31,43,35)
+    private val muted=Color.rgb(112,124,116)
+    private val prefs by lazy { getSharedPreferences("gram_setu_offline_demo",MODE_PRIVATE) }
+    private val cart=linkedMapOf<Int,Int>()
+    private val wishlist=linkedSetOf<Int>()
+    private lateinit var list:LinearLayout
+    private lateinit var search:EditText
+    private lateinit var countLabel:TextView
+    private var selectedCategory="All"
+
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor=green
+        window.navigationBarColor=Color.WHITE
+        window.decorView.systemUiVisibility=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        readLocalState()
+        buildScreen()
+    }
+
+    private fun readLocalState() {
+        try { val o=JSONObject(prefs.getString("cart","{}") ?: "{}"); o.keys().forEach { cart[it.toInt()]=o.getInt(it) } } catch (_:Exception) {}
+        wishlist.addAll(prefs.getStringSet("wishlist",emptySet()) ?: emptySet())
+    }
+    private fun saveLocalState() {
+        val o=JSONObject(); cart.forEach { (id,q)->o.put(id.toString(),q) }
+        prefs.edit().putString("cart",o.toString()).putStringSet("wishlist",wishlist.map { it.toString() }.toSet()).apply()
+    }
+
+    private fun buildScreen() {
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
+        val header=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(15),dp(18),dp(12)); setBackgroundColor(green) }
+        val top=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL }
+        top.addView(TextView(this).apply { text="GRAM SETU"; textSize=23f; setTextColor(Color.WHITE); typeface=Typeface.DEFAULT_BOLD },LinearLayout.LayoutParams(0,-2,1f))
+        top.addView(TextView(this).apply { text="ग्राम सेतु"; textSize=16f; setTextColor(Color.WHITE) })
+        top.addView(TextView(this).apply { text="  ⋮"; textSize=24f; setTextColor(Color.WHITE); setOnClickListener { showMenu() } })
+        header.addView(top)
+        header.addView(TextView(this).apply { text="⌖  Delivering to Demo Home  •  Sample location"; textSize=12f; setTextColor(Color.WHITE); setPadding(0,dp(7),0,0) })
+        root.addView(header)
+        search=EditText(this).apply { hint="Search 150+ products"; singleLine=true; textSize=15f; setPadding(dp(14),dp(8),dp(14),dp(8)); background=rounded(Color.rgb(244,247,244),dp(12)) }
+        val searchWrap=LinearLayout(this).apply { setPadding(dp(15),dp(10),dp(15),dp(7)) }
+        searchWrap.addView(search,LinearLayout.LayoutParams(-1,dp(46))); root.addView(searchWrap)
+        val scroll=ScrollView(this)
+        list=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(15),dp(4),dp(15),dp(18)) }
+        scroll.addView(list); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val bottom=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(dp(14),dp(9),dp(14),dp(9)); setBackgroundColor(Color.WHITE) }
+        countLabel=TextView(this).apply { textSize=14f; setTextColor(ink); typeface=Typeface.DEFAULT_BOLD }
+        bottom.addView(countLabel,LinearLayout.LayoutParams(0,-2,1f))
+        val cartButton=button("VIEW CART",green); cartButton.setOnClickListener { showCart() }
+        bottom.addView(cartButton,LinearLayout.LayoutParams(dp(145),dp(45))); root.addView(bottom)
+        setContentView(root)
+        search.addTextChangedListener(object:TextWatcher {
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) { renderProducts() }
+            override fun afterTextChanged(s:Editable?) {}
+        })
+        renderProducts(); updateCartBar()
+    }
+
+    private fun renderProducts() {
+        list.removeAllViews()
+        val banner=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(17),dp(15),dp(17),dp(15)); background=rounded(Color.rgb(235,247,238),dp(15)) }
+        banner.addView(TextView(this).apply { text="Your neighbourhood marketplace"; textSize=18f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        banner.addView(TextView(this).apply { text="Local essentials in 30–60 min  •  Sourced items next day"; textSize=12f; setTextColor(muted); setPadding(0,dp(5),0,0) })
+        list.addView(banner)
+        list.addView(TextView(this).apply { text="SHOP BY CATEGORY"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(18),0,dp(8)) })
+        val catScroll=HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled=false }
+        val cats=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        val categories=listOf("All")+DemoCatalog.products.map { it.category }.distinct()
+        categories.forEach { c ->
+            val chip=TextView(this).apply { text=c; textSize=12f; setTextColor(if(selectedCategory==c) Color.WHITE else green); setPadding(dp(13),dp(9),dp(13),dp(9)); background=rounded(if(selectedCategory==c) green else Color.rgb(238,246,240),dp(24)); setOnClickListener { selectedCategory=c; renderProducts() } }
+            val lp=LinearLayout.LayoutParams(-2,-2); lp.marginEnd=dp(7); cats.addView(chip,lp)
+        }
+        catScroll.addView(cats); list.addView(catScroll)
+        val q=search.text.toString().trim().lowercase(Locale.getDefault())
+        val shown=DemoCatalog.products.filter { (selectedCategory=="All" || it.category==selectedCategory) && (q.isEmpty() || it.name.lowercase().contains(q) || it.category.lowercase().contains(q)) }
+        list.addView(TextView(this).apply { text=shown.size.toString()+" PRODUCTS"; textSize=13f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink); setPadding(0,dp(17),0,dp(9)) })
+        shown.forEach { list.addView(productCard(it)) }
+        if(shown.isEmpty()) list.addView(TextView(this).apply { text="No products found. Try another search."; setTextColor(muted); setPadding(0,dp(25),0,dp(25)) })
+    }
+
+    private fun productCard(p:DemoProduct):android.view.View {
+        val card=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(10),dp(10),dp(10)); background=rounded(Color.WHITE,dp(13)); elevation=dp(2).toFloat() }
+        val image=ImageView(this).apply {
+            val res=resources.getIdentifier(p.image,"drawable",packageName)
+            if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+            scaleType=ImageView.ScaleType.CENTER_CROP; background=rounded(Color.rgb(245,247,245),dp(10))
+        }
+        card.addView(image,LinearLayout.LayoutParams(dp(88),dp(88)))
+        val details=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(11),0,0,0) }
+        details.addView(TextView(this).apply { text=p.name; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        details.addView(TextView(this).apply { text=p.delivery; textSize=11f; setTextColor(green); setPadding(0,dp(3),0,dp(3)) })
+        details.addView(TextView(this).apply { text=p.description; textSize=10f; setTextColor(muted); maxLines=2 })
+        val row=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(0,dp(5),0,0) }
+        row.addView(TextView(this).apply { text="₹"+p.price+"   MRP ₹"+p.mrp; textSize=12f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) },LinearLayout.LayoutParams(0,-2,1f))
+        val add=button(if((cart[p.id] ?: 0)>0) "ADD +" else "ADD",green)
+        add.setOnClickListener { cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); renderProducts() }
+        row.addView(add,LinearLayout.LayoutParams(dp(70),dp(34))); details.addView(row)
+        card.addView(details,LinearLayout.LayoutParams(0,-2,1f)); card.setOnClickListener { showProduct(p) }
+        return LinearLayout(this).apply { setPadding(0,dp(5),0,dp(5)); addView(card) }
+    }
+
+    private fun showProduct(p:DemoProduct) {
+        val message=p.category+"\n\n₹"+p.price+" (MRP ₹"+p.mrp+")\n"+p.delivery+"\n\n"+p.description+"\n\nDemo catalogue only. No real order or payment will be made."
+        AlertDialog.Builder(this).setTitle(p.name).setMessage(message)
+            .setNeutralButton(if(wishlist.contains(p.id)) "REMOVE WISHLIST" else "♡ WISHLIST") { _,_ -> if(wishlist.contains(p.id)) wishlist.remove(p.id) else wishlist.add(p.id); saveLocalState(); Toast.makeText(this,"Wishlist updated",Toast.LENGTH_SHORT).show() }
+            .setPositiveButton("ADD TO CART") { _,_ -> cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); renderProducts() }
+            .setNegativeButton("CLOSE",null).show()
+    }
+
+    private fun showCart() {
+        val items=cart.mapNotNull { (id,qty)->DemoCatalog.products.find { it.id==id }?.let { it to qty } }
+        if(items.isEmpty()) { AlertDialog.Builder(this).setMessage("Your cart is empty. Add products to continue.").setPositiveButton("OK",null).show(); return }
+        val total=items.sumOf { it.first.price*it.second }
+        val summary=items.joinToString("\n") { "• "+it.first.name+" × "+it.second+" = ₹"+(it.first.price*it.second) }
+        AlertDialog.Builder(this).setTitle("Demo Cart • "+items.sumOf { it.second }+" items")
+            .setMessage(summary+"\n\nTotal: ₹"+total+"\n\nAll checkout actions are simulated locally.")
+            .setNegativeButton("CONTINUE SHOPPING",null)
+            .setNeutralButton("CLEAR CART") { _,_ -> cart.clear(); saveLocalState(); updateCartBar(); renderProducts() }
+            .setPositiveButton("PLACE DEMO ORDER") { _,_ -> placeDemoOrder(total,items.size) }.show()
+    }
+
+    private fun placeDemoOrder(total:Int,itemKinds:Int) {
+        val orders=try { JSONArray(prefs.getString("orders","[]")) } catch (_:Exception) { JSONArray() }
+        val id="GS-DEMO-"+System.currentTimeMillis().toString().takeLast(6)
+        val date=SimpleDateFormat("dd MMM yyyy, hh:mm a",Locale.getDefault()).format(Date())
+        orders.put(JSONObject().put("id",id).put("total",total).put("items",itemKinds).put("status","Demo order placed").put("date",date))
+        prefs.edit().putString("orders",orders.toString()).apply()
+        cart.clear(); saveLocalState(); updateCartBar(); renderProducts()
+        AlertDialog.Builder(this).setTitle("Demo order successful").setMessage("Order ID: "+id+"\nAmount: ₹"+total+"\n\nSaved only on this device. No payment or delivery request was made.").setPositiveButton("DONE",null).show()
+    }
+
+    private fun showOrders() {
+        val orders=try { JSONArray(prefs.getString("orders","[]")) } catch (_:Exception) { JSONArray() }
+        if(orders.length()==0) { AlertDialog.Builder(this).setTitle("My demo orders").setMessage("No demo orders yet.").setPositiveButton("OK",null).show(); return }
+        val text=(0 until orders.length()).map { i -> val o=orders.getJSONObject(i); o.getString("id")+" • ₹"+o.getInt("total")+"\n"+o.getString("date")+"\nStatus: "+o.getString("status") }.joinToString("\n\n")
+        AlertDialog.Builder(this).setTitle("My demo orders").setMessage(text).setPositiveButton("CLOSE",null).show()
+    }
+
+    private fun showMenu() {
+        val options=arrayOf("My Demo Orders","My Wishlist","Delivery Information","About GRAM SETU","Reset Demo Data")
+        AlertDialog.Builder(this).setTitle("GRAM SETU MENU").setItems(options) { _,which ->
+            when(which) {
+                0 -> showOrders()
+                1 -> { val names=wishlist.mapNotNull { id->DemoCatalog.products.find { it.id==id }?.name }; AlertDialog.Builder(this).setTitle("My Wishlist").setMessage(if(names.isEmpty()) "Your wishlist is empty." else names.joinToString("\n")).setPositiveButton("OK",null).show() }
+                2 -> AlertDialog.Builder(this).setTitle("Delivery options").setMessage("Local inventory: 30–60 minutes (demo estimate).\nSourced products: Next-Day (demo estimate).\nNo real delivery service is connected.").setPositiveButton("OK",null).show()
+                3 -> AlertDialog.Builder(this).setTitle("GRAM SETU • ग्राम सेतु").setMessage("A local-first Indian commerce demo. All products, prices, cart and orders are sample data stored on this device.").setPositiveButton("OK",null).show()
+                4 -> AlertDialog.Builder(this).setTitle("Reset demo data?").setMessage("This clears local cart, wishlist and demo order history.").setNegativeButton("CANCEL",null).setPositiveButton("RESET") { _,_ -> cart.clear(); wishlist.clear(); prefs.edit().clear().apply(); updateCartBar(); renderProducts() }.show()
+            }
+        }.show()
+    }
+
+    private fun updateCartBar() {
+        val qty=cart.values.sum()
+        val amount=cart.entries.sumOf { (id,q)->(DemoCatalog.products.find { it.id==id }?.price ?: 0)*q }
+        countLabel.text=qty.toString()+" items in cart  •  ₹"+amount
+    }
+    private fun button(label:String,color:Int)=TextView(this).apply {
+        text=label; textSize=12f; typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; setTextColor(Color.WHITE); background=rounded(color,dp(9)); isClickable=true; isFocusable=true
+    }
+    private fun rounded(color:Int,radius:Int)=GradientDrawable().apply { setColor(color); cornerRadius=radius.toFloat() }
+    private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
+}
