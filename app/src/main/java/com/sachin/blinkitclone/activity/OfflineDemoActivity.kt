@@ -8,6 +8,10 @@ import android.os.Bundle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.location.Geocoder
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import android.content.Context
 import android.provider.Settings
 import android.text.Editable
@@ -82,6 +86,7 @@ class OfflineDemoActivity : AppCompatActivity() {
     private lateinit var countLabel:TextView
     private lateinit var locationLabel:TextView
     private val locationPermissionRequest = 7102
+    private var pendingAddressField:EditText?=null
     private var selectedCategory="All"
     private var remoteProducts:List<DemoProduct>?=null
     private val allProducts:List<DemoProduct> get()=remoteProducts ?: allProducts
@@ -542,26 +547,41 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun requestCurrentLocation(address:EditText) {
+        pendingAddressField=address
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),locationPermissionRequest)
-            Toast.makeText(this,"Allow location access, then tap Use Current Phone Location again.",Toast.LENGTH_LONG).show()
             return
         }
+        address.isEnabled=false
+        address.hint="Fetching current location…"
         try {
-            val manager=getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val providers=manager.getProviders(true)
-            val location=providers.asSequence().mapNotNull { provider ->
-                try { manager.getLastKnownLocation(provider) } catch (_:SecurityException) { null }
-            }.maxByOrNull { it.time }
-            if(location!=null) {
-                address.setText("Current location • %.5f, %.5f".format(Locale.US,location.latitude,location.longitude))
-            } else {
-                Toast.makeText(this,"No recent location fix. Turn on phone location or enter address manually.",Toast.LENGTH_LONG).show()
-                try { startActivity(android.content.Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_:Exception) {}
-            }
-        } catch (_:Exception) {
-            Toast.makeText(this,"Could not read phone location. Please enter address manually.",Toast.LENGTH_LONG).show()
+            val token=CancellationTokenSource()
+            LocationServices.getFusedLocationProviderClient(this)
+                .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY,token.token)
+                .addOnSuccessListener { location ->
+                    address.isEnabled=true
+                    if(location==null) {
+                        address.hint="Enter house, street, area, city and PIN code"
+                        Toast.makeText(this,"Current fix unavailable. Please enter address manually.",Toast.LENGTH_LONG).show()
+                        return@addOnSuccessListener
+                    }
+                    val resolved=try {
+                        val geocoder=Geocoder(this,Locale.getDefault())
+                        @Suppress("DEPRECATION")
+                        geocoder.getFromLocation(location.latitude,location.longitude,1)?.firstOrNull()?.getAddressLine(0)
+                    } catch (_:Exception) { null }
+                    address.setText(resolved ?: "GPS %.6f, %.6f".format(Locale.US,location.latitude,location.longitude))
+                    if(resolved==null) Toast.makeText(this,"GPS pin fetched. Add house/flat details and PIN code.",Toast.LENGTH_LONG).show()
+                }
+                .addOnFailureListener {
+                    address.isEnabled=true
+                    address.hint="Enter house, street, area, city and PIN code"
+                    Toast.makeText(this,"Could not fetch GPS. Please enter address manually.",Toast.LENGTH_LONG).show()
+                }
+        } catch (_:SecurityException) {
+            address.isEnabled=true
+            Toast.makeText(this,"Location permission is required.",Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -569,7 +589,7 @@ class OfflineDemoActivity : AppCompatActivity() {
         super.onRequestPermissionsResult(requestCode,permissions,grantResults)
         if(requestCode==locationPermissionRequest) {
             if(grantResults.any { it==PackageManager.PERMISSION_GRANTED }) {
-                Toast.makeText(this,"Location permission granted. Tap Use Current Phone Location again.",Toast.LENGTH_SHORT).show()
+                pendingAddressField?.let { requestCurrentLocation(it) }
             } else Toast.makeText(this,"Location permission not granted. You can type your address.",Toast.LENGTH_SHORT).show()
         }
     }
