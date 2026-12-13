@@ -182,11 +182,40 @@ class OfflineDemoActivity : AppCompatActivity() {
     }
 
     private fun showProduct(p:DemoProduct) {
-        val message=p.category+"\n\n₹"+p.price+" (MRP ₹"+p.mrp+")\n"+p.delivery+"\n\n"+p.description+"\n\nDemo catalogue only. No real order or payment will be made."
-        AlertDialog.Builder(this).setTitle(p.name).setMessage(message)
-            .setNeutralButton(if(wishlist.contains(p.id)) "REMOVE WISHLIST" else "♡ WISHLIST") { _,_ -> if(wishlist.contains(p.id)) wishlist.remove(p.id) else wishlist.add(p.id); saveLocalState(); Toast.makeText(this,"Wishlist updated",Toast.LENGTH_SHORT).show() }
-            .setPositiveButton("ADD TO CART") { _,_ -> cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); renderProducts() }
-            .setNegativeButton("CLOSE",null).show()
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
+        val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(dp(16),dp(12),dp(16),dp(12)) }
+        header.addView(TextView(this).apply { text="‹  BACK"; textSize=14f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setOnClickListener { buildScreen() } },LinearLayout.LayoutParams(0,dp(42),1f))
+        header.addView(TextView(this).apply { text="GRAM SETU"; textSize=17f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green) })
+        root.addView(header)
+        val scroll=ScrollView(this)
+        val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(8),dp(18),dp(18)) }
+        val image=ImageView(this).apply {
+            val res=resources.getIdentifier(p.image,"drawable",packageName)
+            if(res!=0) setImageResource(res) else setImageResource(com.sachin.blinkitclone.R.drawable.image_prod)
+            scaleType=ImageView.ScaleType.CENTER_CROP; background=rounded(Color.rgb(246,248,246),dp(16))
+        }
+        body.addView(image,LinearLayout.LayoutParams(-1,dp(230)))
+        body.addView(TextView(this).apply { text=p.category.uppercase(Locale.getDefault()); textSize=11f; typeface=Typeface.DEFAULT_BOLD; setTextColor(green); setPadding(0,dp(17),0,dp(5)) })
+        body.addView(TextView(this).apply { text=p.name; textSize=22f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        body.addView(TextView(this).apply { text=p.delivery; textSize=12f; setTextColor(green); setPadding(0,dp(7),0,dp(12)) })
+        val discount=(p.mrp-p.price)*100/p.mrp.coerceAtLeast(1)
+        body.addView(TextView(this).apply { text="₹"+p.price+"     MRP ₹"+p.mrp+"     "+discount+"% OFF"; textSize=17f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        body.addView(TextView(this).apply { text="You save ₹"+(p.mrp-p.price); textSize=12f; setTextColor(green); setPadding(0,dp(5),0,dp(14)) })
+        body.addView(TextView(this).apply { text="Product description"; textSize=15f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        body.addView(TextView(this).apply { text=p.description; textSize=13f; setTextColor(muted); setPadding(0,dp(7),0,dp(16)) })
+        body.addView(TextView(this).apply { text="Delivery & availability"; textSize=15f; typeface=Typeface.DEFAULT_BOLD; setTextColor(ink) })
+        body.addView(TextView(this).apply { text=if(p.delivery.contains("30")) "Nearby stock • estimated 30–60 minutes" else "Sourced item • estimated next-day delivery"; textSize=13f; setTextColor(muted); setPadding(0,dp(7),0,dp(18)) })
+        scroll.addView(body); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val bottom=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(16),dp(10),dp(16),dp(10)) }
+        val wish=button(if(wishlist.contains(p.id)) "♥ SAVED" else "♡ SAVE",Color.rgb(238,246,240)).apply {
+            setTextColor(green)
+            setOnClickListener { if(wishlist.contains(p.id)) wishlist.remove(p.id) else wishlist.add(p.id); saveLocalState(); text=if(wishlist.contains(p.id)) "♥ SAVED" else "♡ SAVE" }
+        }
+        bottom.addView(wish,LinearLayout.LayoutParams(dp(100),dp(48)))
+        val add=button("ADD TO CART",green)
+        val lp=LinearLayout.LayoutParams(0,dp(48),1f); lp.marginStart=dp(10); bottom.addView(add,lp)
+        add.setOnClickListener { cart[p.id]=(cart[p.id] ?: 0)+1; saveLocalState(); updateCartBar(); buildScreen() }
+        root.addView(bottom); setContentView(root)
     }
 
     private fun showCart() {
