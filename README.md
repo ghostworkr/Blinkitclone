@@ -1,132 +1,40 @@
-# 🛒 Blinkit Clone Android App (User + Admin)
+# GRAM SETU (ग्राम सेतु)
 
-A full-featured Blinkit Clone Android application built using **Kotlin, XML, MVVM, and Firebase**.  
-This project replicates real-world grocery delivery functionality including authentication, admin management, real-time order tracking, and payment integration.
+An Android neighbourhood-commerce application evolving from the existing Kotlin/XML MVVM project.
 
-------------------------------------------------------------
-![Demo App](/app/src/main/res/drawable/maxresdefault-12.jpg)
-------------------------------------------------------------
+## Delivery model
 
-Perfect for:
-• Resume projects  
-• Final year college submissions  
-• Hackathons  
-• Android portfolio  
+- **Local Fast Delivery:** only locally stocked products should display a 30–60 minute estimate.
+- **Next-Day Sourcing:** out-of-local-stock products are requested from suppliers and must show an estimate only after supplier confirmation. Do not represent a sourcing estimate as a guaranteed promise.
 
-------------------------------------------------------------
+## Existing application modules
 
-## 🚀 Features
+The current repository includes phone/OTP authentication screens, Home, Search, Categories, Profile, Orders, product adapters, a Room cart database, Firebase Realtime Database access and a Razorpay checkout SDK integration. The current codebase does not contain a separate admin application module despite the original upstream README claim.
 
-### 👤 User App
+## Build
 
-✔ Phone number login with OTP (Firebase Authentication)  
-✔ Browse products by category  
-✔ Best sellers section  
-✔ Search functionality  
-✔ Add & manage delivery address  
-✔ Add to cart & place orders  
-✔ Razorpay payment integration  
-✔ Real-time order tracking  
-✔ Edit profile  
-✔ Light / Dark mode toggle  
-✔ Secure logout  
+Requirements: JDK 17 and Android SDK platform 35.
 
-------------------------------------------------------------
-
-### 🛠 Admin App
-
-✔ Add products  
-✔ Edit products  
-✔ Delete products  
-✔ Monitor order status in real-time  
-✔ Update order status  
-✔ Manage inventory  
-
-------------------------------------------------------------
-
-## 🏗 Architecture
-
-• MVVM Architecture  
-• Repository Pattern  
-• Firebase Realtime Database / Firestore  
-• ViewModel + LiveData  
-• Clean folder structure  
-• Scalable project design  
-
-------------------------------------------------------------
-
-## 🛠 Tech Stack
-
-• Kotlin  
-• XML  
-• Android Studio  
-• Firebase Authentication  
-• Firebase Realtime Database  
-• Firebase Storage  
-• Razorpay Payment Gateway  
-
-------------------------------------------------------------
-
-## 📂 Project Structure
-
-BlinkitClone/
-│
-├── data/
-├── ui/
-├── viewmodel/
-├── repository/
-├── admin/
-└── utils/
-
-------------------------------------------------------------
-
-## 🔐 Authentication
-
-• Phone number login  
-• OTP verification  
-• Secure user session handling  
-
-------------------------------------------------------------
-
-## 💳 Payment
-
-• Razorpay SDK integration  
-• Secure checkout system  
-
-------------------------------------------------------------
-
-## 🧪 How to Run
 ```bash
-1. Clone this repository  
-2. Open in Android Studio  
-3. Connect Firebase project  
-4. Add google-services.json  
-5. Configure Razorpay keys  
-6. Run on emulator or physical device  
+./gradlew assembleDebug
+./gradlew assembleRelease
 ```
-------------------------------------------------------------
 
-## 📌 Learning Outcomes
+The application ID remains `com.sachin.blinkitclone` to avoid silently breaking existing Firebase Android app registrations and installed-app upgrade paths. A future ID migration to `in.gramsetu.app` must be treated as a new app identity and requires a new Firebase Android app registration.
 
-By building this project, you will learn:
+## External configuration required
 
-• Android MVVM architecture  
-• Firebase integration  
-• Payment gateway integration  
-• Real-time database operations  
-• Admin + User system design  
-• Production-ready Android structure  
+1. Add the correct Firebase `app/google-services.json` for this Android application. Without it, Firebase Authentication/Realtime Database-backed screens cannot be considered production-ready. Never commit private service-account credentials.
+2. Add Razorpay key using Gradle property `RAZORPAY_KEY_ID` or environment variable of the same name. CI should store production values as GitHub Actions secrets. If absent, checkout records a clearly-labelled demo order and does not collect payment.
+3. Configure Firebase Realtime Database rules, OTP phone-auth providers, storage rules and production data.
+4. Supplier onboarding, supplier confirmation callbacks, delivery partner integration and live location tracking require real service contracts and backend credentials.
 
-------------------------------------------------------------
+## CI
 
-## 🤝 Contributing
+GitHub Actions builds debug and release APKs and uploads both as workflow artifacts. The release APK produced by CI is unsigned unless a release keystore and signing secrets are configured. Do not distribute an unsigned release APK as a Play Store-ready signed release.
 
-Contributions are welcome to improve features and performance.
+## Current limitations
 
----
-
-## ⭐ Support
-
-If you found this project helpful, please give it a star ⭐
-
-------------------------------------------------------------
+- Firebase config is intentionally not fabricated; add the matching `google-services.json`.
+- Payment is demo-only when no Razorpay key is supplied.
+- Supplier sourcing and the separate admin application need a backend/admin implementation before live operations.
