@@ -87,7 +87,7 @@ class OrderPlaceActivity : AppCompatActivity(), PaymentResultWithDataListener {
             options.put("name","GRAM SETU")
             options.put("description","Total Amount")
             //You can omit the image option to fetch the image from the Dashboard
-            options.put("image",R.drawable.app_icon)
+            options.put("image",R.drawable.ic_gram_setu)
             options.put("theme.color", "#3399cc");
             options.put("currency","INR");
             options.put("amount",(grandTotalAmount*100).toString())
